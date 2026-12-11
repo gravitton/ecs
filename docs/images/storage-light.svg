@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="186" viewBox="0 0 960 186" role="img">
+<g transform="translate(149.5 12.0)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">1v0</text>
+<polygon points="0.0,44.0 56.0,44.0 56.0,66.0 0.0,66.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">2v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{4 2}</text>
+<polygon points="56.0,44.0 128.0,44.0 128.0,66.0 56.0,66.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{1 0}</text>
+<polygon points="0.0,79.2 56.0,79.2 56.0,101.2 0.0,101.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,101.2 56.0,101.2 56.0,123.2 0.0,123.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">3v0</text>
+<polygon points="56.0,79.2 128.0,79.2 128.0,101.2 56.0,101.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,101.2 128.0,101.2 128.0,123.2 56.0,123.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{6 3}</text>
+<polygon points="128.0,79.2 200.0,79.2 200.0,101.2 128.0,101.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">velocity</text>
+<polygon points="128.0,101.2 200.0,101.2 200.0,123.2 128.0,123.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 1}</text>
+<polygon points="0.0,79.2 200.0,79.2 200.0,123.2 0.0,123.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<text x="249.5" y="155.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">w.Set(probe, velocity{Y: 1})</text>
+<text x="249.5" y="170.2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">two tables, a column of each component</text>
+<g transform="translate(387.8 12.0)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">1v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{4 2}</text>
+<polygon points="0.0,57.2 56.0,57.2 56.0,79.2 0.0,79.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,79.2 56.0,79.2 56.0,101.2 0.0,101.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">3v0</text>
+<polygon points="0.0,101.2 56.0,101.2 56.0,123.2 0.0,123.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">2v0</text>
+<polygon points="56.0,57.2 128.0,57.2 128.0,79.2 56.0,79.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,79.2 128.0,79.2 128.0,101.2 56.0,101.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{6 3}</text>
+<polygon points="56.0,101.2 128.0,101.2 128.0,123.2 56.0,123.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{1 0}</text>
+<polygon points="128.0,57.2 200.0,57.2 200.0,79.2 128.0,79.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">velocity</text>
+<polygon points="128.0,79.2 200.0,79.2 200.0,101.2 128.0,101.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 1}</text>
+<polygon points="128.0,101.2 200.0,101.2 200.0,123.2 128.0,123.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{2 0}</text>
+<polygon points="0.0,57.2 200.0,57.2 200.0,123.2 0.0,123.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<text x="487.8" y="155.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">w.Set(ship, velocity{X: 2})</text>
+<text x="487.8" y="170.2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">the ship moved to the table of both</text>
+<g transform="translate(626.0 23.0)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">1v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{4 2}</text>
+<polygon points="0.0,57.2 56.0,57.2 56.0,79.2 0.0,79.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,79.2 56.0,79.2 56.0,101.2 0.0,101.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">2v0</text>
+<polygon points="56.0,57.2 128.0,57.2 128.0,79.2 56.0,79.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,79.2 128.0,79.2 128.0,101.2 56.0,101.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{1 0}</text>
+<polygon points="128.0,57.2 200.0,57.2 200.0,79.2 128.0,79.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="72.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">velocity</text>
+<polygon points="128.0,79.2 200.0,79.2 200.0,101.2 128.0,101.2" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="164.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{2 0}</text>
+<polygon points="0.0,57.2 200.0,57.2 200.0,101.2 0.0,101.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<text x="726.0" y="155.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">w.Delete(probe)</text>
+<text x="726.0" y="170.2" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">the last row moved into its place</text>
+</svg>

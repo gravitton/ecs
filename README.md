@@ -15,11 +15,21 @@
 [![Go Version][ico-go-version]][link-go]
 [![Software License][ico-license]][link-licence]
 
-An entity component system
+An entity component system: entities as handles, their components in typed columns of archetypes, ranged by queries, changed by mappers and batches, related by pairs and snapshotted whole
 
 <hr>
 
 </div>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
+  <img alt="The tiles of a map as entities, each with its cell: every tile coloured by the table Tables yields it in, the walls a query With wall returns, and the walls holding a pair of near and the scout, those within six cells of it" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
+</picture>
+<br>
+<sub>Every picture in this README is drawn from what the package returns for the call beside it.</sub>
+</p>
 
 ## Features
 
@@ -91,11 +101,19 @@ rock, ship, probe := w.New(), w.New(), w.New()
 w.Set(rock, position{X: 4, Y: 2})
 w.Set(ship, position{X: 1})
 w.Set(probe, position{X: 6, Y: 3})
-w.Set(probe, velocity{Y: 1})
+w.Set(probe, velocity{Y: 1}) // left
 
-w.Set(ship, velocity{X: 2})
-w.Delete(probe)
+w.Set(ship, velocity{X: 2}) // middle
+w.Delete(probe)             // right
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/storage-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/storage-light.svg">
+  <img alt="The tables of a world with their values: the rock and the ship in the table of a position, the probe in the table of a position and a velocity; the ship given a velocity moves to the probe's table; the probe deleted, the ship takes its row" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/storage-light.svg">
+</picture>
+</p>
 
 ### Entities
 
@@ -125,9 +143,17 @@ rocks.NewBatch(2, position{})
 ships.NewBatch(3, position{}, velocity{X: 1})
 tagged.NewBatch(2, position{}, velocity{X: 1}, marked{})
 
-movers := ecs.NewQuery2[position, velocity](w)
-unmarked := ecs.NewQuery2[position, velocity](w).Without[marked]()
+movers := ecs.NewQuery2[position, velocity](w)                     // left
+unmarked := ecs.NewQuery2[position, velocity](w).Without[marked]() // right
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/queries-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/queries-light.svg">
+  <img alt="Three tables of a world: two rocks of a position, three ships of a position and a velocity, two of them marked too; the movers query returns the last two tables, five entities, and the unmarked one the middle table alone, three entities" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/queries-light.svg">
+</picture>
+</p>
 
 `All` ranges an entity at a time, a row whose `Get` returns pointers to its components, and
 `Tables` a table at a time, a slice of each component; `Get` returns those of one entity:
@@ -147,16 +173,26 @@ for table := range movers.Tables() {
 gives its components in one move, and remembers the table each move leads to:
 
 ```go
+// left
 ship := w.New()
 w.Set(ship, position{X: 1})
 w.Set(ship, velocity{X: 2})
 w.Add[marked](ship)
 
+// right
 tagger := ecs.NewMapper2[velocity, marked](w)
 probe := w.New()
 w.Set(probe, position{X: 4})
 tagger.Set(probe, velocity{Y: 1}, marked{})
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/moves-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/moves-light.svg">
+  <img alt="The tables an entity passes through: the ship given a velocity, then a marked, moves twice, from the table of a position to that of a position and a velocity and on to that of all three; the probe given both by a mapper moves once, straight to the table of all three" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/moves-light.svg">
+</picture>
+</p>
 
 So a system that runs every tick keeps a `Query1` to read a component and a `Mapper1` to give or
 take one: both look the type up once, where `World.Get`, `Set` and `Remove` look it up on every call.
@@ -173,10 +209,18 @@ tagged := ecs.NewMapper1[marked](w)
 all := movers.Batch()
 
 rocks.NewBatch(2, position{})
-spawner.NewBatch(3, position{}, velocity{X: 1})
-tagged.SetBatch(all, marked{})
-w.DeleteBatch(all)
+spawner.NewBatch(3, position{}, velocity{X: 1}) // left
+tagged.SetBatch(all, marked{})                  // middle
+w.DeleteBatch(all)                              // right
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/batches-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/batches-light.svg">
+  <img alt="The tables of the movers query outlined after each call: three entities made in the table of a position and a velocity, moved together into a table with a marked column too, and deleted, the rocks left alone" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/batches-light.svg">
+</picture>
+</p>
 
 `RemoveBatch` takes components off a batch as `SetBatch` gives them.
 
@@ -195,10 +239,18 @@ w.AddPair[likes](fans[0], singer)
 w.AddPair[likes](fans[1], singer)
 w.AddPair[likes](fans[2], drummer)
 
-ofSinger := ecs.NewQuery1[position](w).WithPair[likes](singer)
-ofAny := ecs.NewQuery1[position](w).WithRelation[likes]()
-w.Delete(singer) // ofSinger ranges no entity, ofAny the fan of the drummer
+ofSinger := ecs.NewQuery1[position](w).WithPair[likes](singer) // left
+ofAny := ecs.NewQuery1[position](w).WithRelation[likes]()      // middle
+w.Delete(singer)                                               // right: ranging ofAny
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/relationships-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/relationships-light.svg">
+  <img alt="Three tables: the singer and the drummer, two fans holding the pair of likes and the singer, and one holding the pair of likes and the drummer; WithPair returns the first fans, WithRelation both tables of fans, and once the singer is deleted its fans are back in the table of a position alone" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/relationships-light.svg">
+</picture>
+</p>
 
 ### Reading pairs
 
@@ -213,11 +265,19 @@ bank, friend := people.New(position{}), people.New(position{})
 
 w.SetPair(borrower, bank, owes{Amount: 100})
 w.SetPair(borrower, friend, owes{Amount: 5})
-w.SetPair(student, bank, owes{Amount: 20})
+w.SetPair(student, bank, owes{Amount: 20}) // left
 
-debts := ecs.NewQuery1[owes](w).Pairs[owes]()
-toBank := ecs.NewQuery1[owes](w).Pair[owes](bank)
+debts := ecs.NewQuery1[owes](w).Pairs[owes]()     // middle
+toBank := ecs.NewQuery1[owes](w).Pair[owes](bank) // right
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/pairs-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/pairs-light.svg">
+  <img alt="The borrower in a table with a column for each of its two pairs, the student in a table of one; debts yields a row for each of the three pairs with its target, and toBank the two pairs whose target is the bank" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/pairs-light.svg">
+</picture>
+</p>
 
 ```go
 for row := range debts.All() {
@@ -242,18 +302,49 @@ for _, x := range []float64{2, 7, 3, 9, 4} {
 
 for row := range movers.All() {
 	if p, _ := row.Get(); p.X > 5 {
-		w.Delete(row.Entity()) // queued
+		w.Delete(row.Entity()) // left: queued
 	}
 }
-// deleted as the range ends
+// right: made as the range ends
 ```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-light.svg">
+  <img alt="Five movers in one table: in the range, the two past five asked to be deleted and still there; after it, gone, the last rows moved into their places" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-light.svg">
+</picture>
+</p>
 
 ### Snapshots
 
 `World.Snapshot` passes the entities and their components, value by value in a fixed order, to a
-`Visitor`, which hashes them, captures them, or restores a capture into the world. The component
-types are the program's, not the simulation's: a restore keeps them, and the world passes none of
-them.
+`Visitor`, which hashes them, captures them, or restores a capture into the world. The package
+holds no visitor: those of the figures below, `capture`, `restore` and a hasher, are a few lines
+each in [their generator](docs/images/generator/visitors.go). The component types are the
+program's, not the simulation's: a restore keeps them, and the world passes none of them:
+
+```go
+rock := rocks.New(position{X: 4, Y: 2})
+ship := ships.New(position{X: 1}, velocity{X: 2})
+
+var taken capture
+w.Snapshot(&taken) // left
+
+w.Set(ship, position{X: 9})
+w.Delete(rock) // middle
+
+restored := restore{capture: &taken}
+w.Snapshot(&restored) // right
+```
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/snapshots-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/snapshots-light.svg">
+  <img alt="A world of a rock and a ship captured; the ship moved and the rock deleted, the hash changed; the capture restored, the rock and the ship back as they were and the hash the one captured" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/snapshots-light.svg">
+</picture>
+</p>
 
 Full reference: [pkg.go.dev][link-go-dev-reference].
 
@@ -264,6 +355,12 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 - **Observers and events** – a change is seen by the query that ranges it, never announced.
 - **Resources** – a value of the whole world is a field of the game, or a component of one entity.
 - **Concurrency** – a world is changed in place by one goroutine.
+
+## Resources
+
+- [Flecs][link-flecs] – the model: component types as entities, pairs of a relation and a target,
+  their cleanup when the target ends, and the names of the operations.
+- [Ark][link-ark] – the archetype ECS of Go whose mappers, batches and tables it follows.
 
 ## Credits
 
@@ -289,3 +386,5 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-workflow]:            https://github.com/gravitton/ecs/actions
 [link-go-dev-reference]:    https://pkg.go.dev/github.com/gravitton/ecs
 [link-coverage]:            https://coveralls.io/github/gravitton/ecs
+[link-flecs]:               https://www.flecs.dev/flecs/
+[link-ark]:                 https://github.com/mlange-42/ark

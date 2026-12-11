@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="265" viewBox="0 0 960 265" role="img">
+<g transform="translate(68.3 12.0)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">1v0</text>
+<polygon points="0.0,44.0 56.0,44.0 56.0,66.0 0.0,66.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">2v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="56.0,44.0 128.0,44.0 128.0,66.0 56.0,66.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="0.0,79.2 56.0,79.2 56.0,101.2 0.0,101.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,101.2 56.0,101.2 56.0,123.2 0.0,123.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">3v0</text>
+<polygon points="0.0,123.2 56.0,123.2 56.0,145.2 0.0,145.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">4v0</text>
+<polygon points="56.0,79.2 128.0,79.2 128.0,101.2 56.0,101.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,101.2 128.0,101.2 128.0,123.2 56.0,123.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="56.0,123.2 128.0,123.2 128.0,145.2 56.0,145.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="128.0,79.2 246.3,79.2 246.3,101.2 128.0,101.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">(likes, singer)</text>
+<polygon points="128.0,101.2 246.3,101.2 246.3,123.2 128.0,123.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="128.0,123.2 246.3,123.2 246.3,145.2 128.0,145.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="0.0,79.2 246.3,79.2 246.3,145.2 0.0,145.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="0.0,158.4 56.0,158.4 56.0,180.4 0.0,180.4" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,180.4 56.0,180.4 56.0,202.4 0.0,202.4" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">5v0</text>
+<polygon points="56.0,158.4 128.0,158.4 128.0,180.4 56.0,180.4" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,180.4 128.0,180.4 128.0,202.4 56.0,202.4" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="128.0,158.4 253.1,158.4 253.1,180.4 128.0,180.4" fill="#f6d0d8" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">(likes, drummer)</text>
+<polygon points="128.0,180.4 253.1,180.4 253.1,202.4 128.0,202.4" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{}</text>
+</g>
+<text x="194.9" y="234.4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">WithPair[likes](singer)</text>
+<text x="194.9" y="249.4" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">2 entities</text>
+<g transform="translate(353.4 12.0)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">1v0</text>
+<polygon points="0.0,44.0 56.0,44.0 56.0,66.0 0.0,66.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">2v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="56.0,44.0 128.0,44.0 128.0,66.0 56.0,66.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="0.0,79.2 56.0,79.2 56.0,101.2 0.0,101.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,101.2 56.0,101.2 56.0,123.2 0.0,123.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">3v0</text>
+<polygon points="0.0,123.2 56.0,123.2 56.0,145.2 0.0,145.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">4v0</text>
+<polygon points="56.0,79.2 128.0,79.2 128.0,101.2 56.0,101.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,101.2 128.0,101.2 128.0,123.2 56.0,123.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="56.0,123.2 128.0,123.2 128.0,145.2 56.0,145.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="128.0,79.2 246.3,79.2 246.3,101.2 128.0,101.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="94.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">(likes, singer)</text>
+<polygon points="128.0,101.2 246.3,101.2 246.3,123.2 128.0,123.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="128.0,123.2 246.3,123.2 246.3,145.2 128.0,145.2" fill="#e4d9f2" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="187.2" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="0.0,79.2 246.3,79.2 246.3,145.2 0.0,145.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+<polygon points="0.0,158.4 56.0,158.4 56.0,180.4 0.0,180.4" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,180.4 56.0,180.4 56.0,202.4 0.0,202.4" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">5v0</text>
+<polygon points="56.0,158.4 128.0,158.4 128.0,180.4 56.0,180.4" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,180.4 128.0,180.4 128.0,202.4 56.0,202.4" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="128.0,158.4 253.1,158.4 253.1,180.4 128.0,180.4" fill="#f6d0d8" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="173.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">(likes, drummer)</text>
+<polygon points="128.0,180.4 253.1,180.4 253.1,202.4 128.0,202.4" fill="#f6d0d8" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="0.0,158.4 253.1,158.4 253.1,202.4 0.0,202.4" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<text x="480.0" y="234.4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">WithRelation[likes]()</text>
+<text x="480.0" y="249.4" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">3 entities</text>
+<g transform="translate(638.6 40.6)">
+<polygon points="0.0,0.0 56.0,0.0 56.0,22.0 0.0,22.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,22.0 56.0,22.0 56.0,44.0 0.0,44.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">4v0</text>
+<polygon points="0.0,44.0 56.0,44.0 56.0,66.0 0.0,66.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">2v0</text>
+<polygon points="0.0,66.0 56.0,66.0 56.0,88.0 0.0,88.0" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="80.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">3v0</text>
+<polygon points="56.0,0.0 128.0,0.0 128.0,22.0 56.0,22.0" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="14.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,22.0 128.0,22.0 128.0,44.0 56.0,44.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="36.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="56.0,44.0 128.0,44.0 128.0,66.0 56.0,66.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="58.9" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="56.0,66.0 128.0,66.0 128.0,88.0 56.0,88.0" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="80.8" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{0 0}</text>
+<polygon points="0.0,101.2 56.0,101.2 56.0,123.2 0.0,123.2" fill="#fdfbf9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">entity</text>
+<polygon points="0.0,123.2 56.0,123.2 56.0,145.2 0.0,145.2" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="28.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">5v0</text>
+<polygon points="56.0,101.2 128.0,101.2 128.0,123.2 56.0,123.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">position</text>
+<polygon points="56.0,123.2 128.0,123.2 128.0,145.2 56.0,145.2" fill="#cfe4f3" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="92.0" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{0 0}</text>
+<polygon points="128.0,101.2 253.1,101.2 253.1,123.2 128.0,123.2" fill="#f6d0d8" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="116.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">(likes, drummer)</text>
+<polygon points="128.0,123.2 253.1,123.2 253.1,145.2 128.0,145.2" fill="#f6d0d8" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<text x="190.6" y="138.0" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
+<polygon points="0.0,101.2 253.1,101.2 253.1,145.2 0.0,145.2" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
+</g>
+<text x="765.1" y="234.4" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">w.Delete(singer)</text>
+<text x="765.1" y="249.4" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" font-size="10" text-anchor="middle" fill="#8a8178">1 entity</text>
+</svg>
