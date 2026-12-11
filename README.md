@@ -21,6 +21,12 @@ An entity component system
 
 </div>
 
+## Features
+
+- **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
+
+The rules behind them are in the [package documentation][link-go-dev-reference].
+
 ## Installation
 
 ```shell
@@ -30,6 +36,25 @@ go get github.com/gravitton/ecs
 ```go
 import "github.com/gravitton/ecs"
 ```
+
+## Usage
+
+### Entities
+
+An entity is a handle, plain data to keep anywhere. A handle kept past a delete is stale: every
+change leaves it alone, every read answers for it as for an entity of no component, and it never
+equals an entity made after:
+
+```go
+w := ecs.NewWorld()
+a := w.New()
+w.Delete(a)
+b := w.New()
+w.Contains(a) // false
+a == b        // false
+```
+
+Full reference: [pkg.go.dev][link-go-dev-reference].
 
 ## Credits
 
