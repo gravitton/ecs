@@ -356,11 +356,55 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 - **Resources** – a value of the whole world is a field of the game, or a component of one entity.
 - **Concurrency** – a world is changed in place by one goroutine.
 
+## Benchmarks
+
+<!-- benchmarks -->
+
+| Benchmark                | Entities |     gravitton | vs fastest |           ark |
+|--------------------------|---------:|--------------:|-----------:|--------------:|
+| Get                      |    1,000 |        6.6 µs |      +327% |    **1.6 µs** |
+| Get, world               |    1,000 |       11.5 µs |      +637% |    **1.6 µs** |
+| Get                      |  100,000 |      953.4 µs |      +144% |  **390.9 µs** |
+| Get, world               |  100,000 |       1.69 ms |      +331% |  **390.9 µs** |
+| Set                      |    1,000 |        7.4 µs |      +188% |    **2.6 µs** |
+| Set, world               |    1,000 |       13.2 µs |      +411% |    **2.6 µs** |
+| Set                      |  100,000 |       1.06 ms |      +112% |  **497.4 µs** |
+| Set, world               |  100,000 |       1.52 ms |      +206% |  **497.4 µs** |
+| Query                    |    1,000 |    **2.1 µs** |        -3% |        2.2 µs |
+| Query, columns           |    1,000 |    **0.5 µs** |       -18% |        0.6 µs |
+| Query                    |  100,000 |  **227.0 µs** |        ±0% |      227.8 µs |
+| Query, columns           |  100,000 |   **56.4 µs** |        -1% |       56.7 µs |
+| QueryFragmented          |    1,000 |    **2.3 µs** |        -6% |        2.4 µs |
+| QueryFragmented, columns |    1,000 |    **0.6 µs** |       -39% |        1.0 µs |
+| QueryFragmented          |  100,000 |      226.7 µs |        ±0% |  **226.4 µs** |
+| QueryFragmented, columns |  100,000 |   **55.9 µs** |        -2% |       57.2 µs |
+| NewDelete                |    1,000 |       29.4 µs |       +21% |   **24.3 µs** |
+| NewDelete, batch         |    1,000 |    **6.3 µs** |       -11% |        7.1 µs |
+| NewDelete                |  100,000 |       3.02 ms |       +18% |   **2.56 ms** |
+| NewDelete, batch         |  100,000 |  **670.9 µs** |       -14% |      779.0 µs |
+| AddRemove                |    1,000 |   **49.0 µs** |       -16% |       58.2 µs |
+| AddRemove, batch         |    1,000 |    **3.2 µs** |       -29% |        4.5 µs |
+| AddRemove, world         |    1,000 |       75.0 µs |       +29% |   **58.2 µs** |
+| AddRemove                |  100,000 |   **5.03 ms** |       -16% |       5.97 ms |
+| AddRemove, batch         |  100,000 |  **320.8 µs** |       -30% |      458.8 µs |
+| AddRemove, world         |  100,000 |       6.88 ms |       +15% |   **5.97 ms** |
+| AddRemove2               |    1,000 |   **53.4 µs** |       -10% |       59.5 µs |
+| AddRemove2, batch        |    1,000 |    **3.7 µs** |       -17% |        4.5 µs |
+| AddRemove2               |  100,000 |   **5.34 ms** |       -11% |       6.02 ms |
+| AddRemove2, batch        |  100,000 |  **370.0 µs** |       -20% |      461.2 µs |
+| DeleteInQuery            |    1,000 |       26.3 µs |       +86% |   **14.1 µs** |
+| DeleteInQuery            |  100,000 |       2.65 ms |       +84% |   **1.45 ms** |
+
+<!-- /benchmarks -->
+
+The work of each benchmark, the machine and how to read the table are in the
+[benchmarks module][link-benchmarks], against [mlange-42/ark][link-ark].
+
 ## Resources
 
 - [Flecs][link-flecs] – the model: component types as entities, pairs of a relation and a target,
   their cleanup when the target ends, and the names of the operations.
-- [Ark][link-ark] – the archetype ECS of Go whose mappers, batches and tables it follows.
+- [Ark][link-ark] – the archetype ECS of Go measured against, its mappers, batches and tables.
 
 ## Credits
 
@@ -386,5 +430,6 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-workflow]:            https://github.com/gravitton/ecs/actions
 [link-go-dev-reference]:    https://pkg.go.dev/github.com/gravitton/ecs
 [link-coverage]:            https://coveralls.io/github/gravitton/ecs
+[link-benchmarks]:          docs/benchmarks/README.md
 [link-flecs]:               https://www.flecs.dev/flecs/
 [link-ark]:                 https://github.com/mlange-42/ark
