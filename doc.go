@@ -26,7 +26,9 @@
 // pair of it is taken off the entities that hold one, and a pair given with a stale target is left
 // out. [Query1.WithPair] narrows a query to the entities that hold the pair of one target, matching
 // none once the target ends, and [Query1.WithRelation] to those that hold a pair of the relation,
-// of any target.
+// of any target. A query reads a relation from its pairs in place of its component: [Query1.Pair]
+// from the pair of one target, and [Query1.Pairs] from every pair, of any target, a row for each
+// whose Target names the target. [World.Pairs] ranges the pairs of one entity.
 //
 // A change of many entities at once takes a [Batch], the entities a query matches as the change is
 // made, from [Query1.Batch]: [Mapper1.SetBatch] and [Mapper1.RemoveBatch] move the entities of an
@@ -46,7 +48,9 @@
 // for an entity of no component.
 //
 // A world is changed in place and is not safe for concurrent use. It panics only with
-// [ErrOtherWorld], for a batch of a query of another world.
+// [ErrOtherWorld], for a batch of a query of another world, and a query with [ErrNoTerm], for Pair
+// or Pairs of a type of which it has no term left unbound, and [ErrTwoWildcards], for Pairs called a
+// second time.
 package ecs
 
 //go:generate go run ./internal/generator

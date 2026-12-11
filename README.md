@@ -199,6 +199,35 @@ ofAny := ecs.NewQuery1[position](w).WithRelation[likes]()
 w.Delete(singer) // ofSinger ranges no entity, ofAny the fan of the drummer
 ```
 
+### Reading pairs
+
+A pair holds the value of its relation. A query reads it in place of the component: `Pair` from
+the pair of one target, and `Pairs` from every pair, a row for each whose `Target` names the
+target. `World.Pairs` ranges the pairs of one entity:
+
+```go
+people := ecs.NewMapper1[position](w)
+borrower, student := people.New(position{}), people.New(position{})
+bank, friend := people.New(position{}), people.New(position{})
+
+w.SetPair(borrower, bank, owes{Amount: 100})
+w.SetPair(borrower, friend, owes{Amount: 5})
+w.SetPair(student, bank, owes{Amount: 20})
+
+debts := ecs.NewQuery1[owes](w).Pairs[owes]()
+toBank := ecs.NewQuery1[owes](w).Pair[owes](bank)
+```
+
+```go
+for row := range debts.All() {
+	fmt.Println(row.Entity(), "owes", row.Target(), row.Get().Amount)
+}
+
+for lender, debt := range w.Pairs[owes](borrower) {
+	fmt.Println(lender, debt.Amount)
+}
+```
+
 ### Changes in a range
 
 While a query is ranged, no entity moves under it: a change asked in the range is queued, the

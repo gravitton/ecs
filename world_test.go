@@ -480,6 +480,96 @@ func TestWorld_GetPair(t *testing.T) {
 	})
 }
 
+func TestWorld_Pairs(t *testing.T) {
+	t.Run("ranges the pairs of the relation, the target and the value of each, by their targets", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower, first, second := w.New(), w.New(), w.New()
+		w.SetPair(borrower, second, owes{Amount: 2})
+		w.SetPair(borrower, first, owes{Amount: 1})
+		w.AddPair[likes](borrower, second)
+		w.AddPair[likes](borrower, first)
+		w.Set(borrower, owes{Amount: 3})
+
+		assert.Equal(t, debtsOf(w, borrower), map[ecs.Entity]int{first: 1, second: 2})
+		assert.Equal(t, targetsOf(w, borrower), []ecs.Entity{first, second})
+	})
+	t.Run("agrees with GetPair", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower, first, second := w.New(), w.New(), w.New()
+		w.SetPair(borrower, first, owes{Amount: 1})
+		w.SetPair(borrower, second, owes{Amount: 2})
+		for target, value := range w.Pairs[owes](borrower) {
+			assert.Equal(t, value, w.GetPair[owes](borrower, target))
+		}
+	})
+	t.Run("ranges none where there is no pair", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower, lender, stale := w.New(), w.New(), w.New()
+		w.SetPair(borrower, lender, owes{Amount: 1})
+		w.SetPair(stale, lender, owes{Amount: 1})
+		w.Delete(stale)
+
+		cases := []struct {
+			name   string
+			entity ecs.Entity
+		}{
+			{"an entity without one", lender},
+			{"a stale handle", stale},
+			{"the zero Entity", ecs.Entity{}},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				assert.Equal(t, debtsOf(w, c.entity), map[ecs.Entity]int{})
+			})
+		}
+		assert.Equal(t, targetsOf(w, borrower), []ecs.Entity(nil))
+	})
+	t.Run("changes the pairs through the pointers", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower, lender := w.New(), w.New()
+		w.SetPair(borrower, lender, owes{Amount: 1})
+		for _, value := range w.Pairs[owes](borrower) {
+			value.Amount = 5
+		}
+
+		assert.Equal(t, *w.GetPair[owes](borrower, lender), owes{Amount: 5})
+	})
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower, first, second := w.New(), w.New(), w.New()
+		w.SetPair(borrower, first, owes{Amount: 1})
+		w.SetPair(borrower, second, owes{Amount: 2})
+		for target := range w.Pairs[owes](borrower) {
+			w.RemovePair[owes](borrower, target)
+		}
+
+		assert.Equal(t, debtsOf(w, borrower), map[ecs.Entity]int{})
+	})
+	t.Run("stops where the loop breaks", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower := w.New()
+		w.SetPair(borrower, w.New(), owes{Amount: 1})
+		w.SetPair(borrower, w.New(), owes{Amount: 2})
+		count := 0
+		for range w.Pairs[owes](borrower) {
+			count++
+			break
+		}
+
+		assert.Equal(t, count, 1)
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w := ecs.NewWorld()
+		borrower := w.New()
+		w.SetPair(borrower, w.New(), owes{Amount: 1})
+		assert.Allocates(t, func() {
+			for _, value := range w.Pairs[owes](borrower) {
+				owesSink = value
+			}
+		}, 0)
+	})
+}
+
 func TestWorld_Has(t *testing.T) {
 	t.Run("reports the components the entity has", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1116,6 +1206,21 @@ func ExampleWorld_GetPair() {
 	// Output: {3} <nil>
 }
 
+func ExampleWorld_Pairs() {
+	w := ecs.NewWorld()
+	borrower, bank, friend := w.New(), w.New(), w.New()
+	w.SetPair(borrower, bank, owes{Amount: 100})
+	w.SetPair(borrower, friend, owes{Amount: 5})
+
+	total := 0
+	for _, debt := range w.Pairs[owes](borrower) {
+		total += debt.Amount
+	}
+
+	fmt.Println(total)
+	// Output: 105
+}
+
 func ExampleWorld_Has() {
 	w := ecs.NewWorld()
 	ship := w.New()
@@ -1234,6 +1339,26 @@ func crowdIn(w *ecs.World, count int) []ecs.Entity {
 	}
 
 	return entities
+}
+
+// debtsOf returns the amount of each pair of owes the entity holds, by its target.
+func debtsOf(w *ecs.World, entity ecs.Entity) map[ecs.Entity]int {
+	debts := map[ecs.Entity]int{}
+	for target, debt := range w.Pairs[owes](entity) {
+		debts[target] = debt.Amount
+	}
+
+	return debts
+}
+
+// targetsOf returns the targets of the pairs of likes the entity holds, in the order ranged.
+func targetsOf(w *ecs.World, entity ecs.Entity) []ecs.Entity {
+	var targets []ecs.Entity
+	for target := range w.Pairs[likes](entity) {
+		targets = append(targets, target)
+	}
+
+	return targets
 }
 
 // related returns four entities of the world: the first two marked, each liked by the two after

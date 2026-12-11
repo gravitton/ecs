@@ -124,6 +124,115 @@ func TestQuery{{.N}}_WithoutRelation(t *testing.T) {
 	})
 }
 
+func TestQuery{{.N}}_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a{{range .Leading}}, _{{end}} := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery{{.N}}(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery{{.N}}[{{.Tested}}](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery{{.N}}[{{.Tested}}](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery{{.N}}_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf{{.N}}()
+
+		assert.Equal(t, pairsOfQuery{{.N}}(ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf{{.N}}()
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a{{range .Leading}}, _{{end}} := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery{{.N}}(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf{{.N}}()
+		a{{range .Leading}}, _{{end}} := ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf{{.N}}()
+
+		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf{{.N}}()
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf{{.N}}()
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+{{- if ne .N "1"}}
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[componentA]().Pairs[component{{.Last}}]()
+		}, ecs.ErrTwoWildcards)
+	})
+{{- end}}
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery{{.N}}[{{.Tested}}](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
+	})
+}
+
 func TestQuery{{.N}}_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf{{.N}}()
@@ -412,6 +521,21 @@ func TestQuery{{.N}}_Batch(t *testing.T) {
 	})
 }
 {{end}}
+func ExampleQuery1_Pairs() {
+	w := ecs.NewWorld()
+	borrower, bank, friend := w.New(), w.New(), w.New()
+	w.SetPair(borrower, bank, owes{Amount: 100})
+	w.SetPair(borrower, friend, owes{Amount: 5})
+	debts := ecs.NewQuery1[owes](w).Pairs[owes]()
+
+	for row := range debts.All() {
+		fmt.Println(row.Entity(), "owes", row.Target(), row.Get().Amount)
+	}
+	// Output:
+	// 1v0 owes 2v0 100
+	// 1v0 owes 3v0 5
+}
+
 func ExampleQuery2_All() {
 	w := ecs.NewWorld()
 	spawner := ecs.NewMapper2[position, velocity](w)
@@ -461,6 +585,13 @@ func ExampleQuery2_Batch() {
 	// 3
 	// 0
 }
+
+// paired is a row of a query of a term bound to pairs: its entity, the target of its pair and the
+// value of the pair.
+type paired struct {
+	entity, target ecs.Entity
+	value          int
+}
 {{- range .Arities}}
 
 // entitiesOfQuery{{.N}} returns the entities the query ranges, in the order ranged.
@@ -471,6 +602,31 @@ func entitiesOfQuery{{.N}}[{{.Constraints}}](q *ecs.Query{{.N}}[{{.Types}}]) []e
 	}
 
 	return entities
+}
+
+// pairsOfQuery{{.N}} returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery{{.N}}(q *ecs.Query{{.N}}[{{.Tested}}]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a{{range .Leading}}, _{{end}} := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf{{.N}} returns a world of the entities fillWorld{{.N}} makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf{{.N}}() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf{{.N}}()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf{{.N}} returns a world of the entities fillWorld{{.N}} makes, and the entities.

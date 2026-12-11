@@ -122,6 +122,107 @@ func TestQuery1_WithoutRelation(t *testing.T) {
 	})
 }
 
+func TestQuery1_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf1()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery1[componentA](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery1(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf1()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery1[componentA](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery1[componentA](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery1[componentA](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery1_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf1()
+
+		assert.Equal(t, pairsOfQuery1(ecs.NewQuery1[componentA](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf1()
+		q := ecs.NewQuery1[componentA](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery1(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf1()
+		a := ecs.NewQuery1[componentA](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf1()
+
+		assert.Equal(t, ecs.NewQuery1[componentA](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf1()
+		q := ecs.NewQuery1[componentA](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf1()
+		q := ecs.NewQuery1[componentA](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery1[componentA](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
+	})
+}
+
 func TestQuery1_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf1()
@@ -489,6 +590,113 @@ func TestQuery2_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery2_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf2()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery2[componentA, componentB](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery2(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf2()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery2[componentA, componentB](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery2[componentA, componentB](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery2[componentA, componentB](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery2_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf2()
+
+		assert.Equal(t, pairsOfQuery2(ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf2()
+		q := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery2(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf2()
+		a, _ := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf2()
+
+		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf2()
+		q := ecs.NewQuery2[componentA, componentB](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf2()
+		q := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Pairs[componentB]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery2[componentA, componentB](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -874,6 +1082,113 @@ func TestQuery3_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery3_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf3()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery3(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf3()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery3_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf3()
+
+		assert.Equal(t, pairsOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf3()
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery3(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf3()
+		a, _, _ := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf3()
+
+		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf3()
+		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf3()
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Pairs[componentC]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -1274,6 +1589,113 @@ func TestQuery4_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery4_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf4()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery4(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf4()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery4_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf4()
+
+		assert.Equal(t, pairsOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf4()
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery4(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf4()
+		a, _, _, _ := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf4()
+
+		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf4()
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf4()
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Pairs[componentD]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -1689,6 +2111,113 @@ func TestQuery5_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery5_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf5()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery5(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf5()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery5_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf5()
+
+		assert.Equal(t, pairsOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf5()
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery5(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf5()
+		a, _, _, _, _ := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf5()
+
+		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf5()
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf5()
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Pairs[componentE]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -2119,6 +2648,113 @@ func TestQuery6_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery6_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf6()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery6(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf6()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery6_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf6()
+
+		assert.Equal(t, pairsOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf6()
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery6(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf6()
+		a, _, _, _, _, _ := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf6()
+
+		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf6()
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf6()
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Pairs[componentF]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -2564,6 +3200,113 @@ func TestQuery7_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery7_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf7()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery7(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf7()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery7_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf7()
+
+		assert.Equal(t, pairsOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf7()
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery7(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf7()
+		a, _, _, _, _, _, _ := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf7()
+
+		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf7()
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf7()
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Pairs[componentG]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -3024,6 +3767,113 @@ func TestQuery8_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery8_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf8()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery8(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf8()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery8_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf8()
+
+		assert.Equal(t, pairsOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf8()
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery8(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf8()
+		a, _, _, _, _, _, _, _ := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf8()
+
+		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf8()
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf8()
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Pairs[componentH]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -3499,6 +4349,113 @@ func TestQuery9_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery9_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf9()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery9(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf9()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery9_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf9()
+
+		assert.Equal(t, pairsOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf9()
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery9(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf9()
+		a, _, _, _, _, _, _, _, _ := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf9()
+
+		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf9()
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf9()
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Pairs[componentI]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -3989,6 +4946,113 @@ func TestQuery10_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery10_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf10()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery10(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf10()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery10_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf10()
+
+		assert.Equal(t, pairsOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf10()
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery10(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf10()
+		a, _, _, _, _, _, _, _, _, _ := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf10()
+
+		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf10()
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf10()
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Pairs[componentJ]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -4494,6 +5558,113 @@ func TestQuery11_WithoutRelation(t *testing.T) {
 		w.Add[likes](entities[0])
 
 		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
+func TestQuery11_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf11()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery11(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf11()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery11_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf11()
+
+		assert.Equal(t, pairsOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf11()
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery11(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf11()
+		a, _, _, _, _, _, _, _, _, _, _ := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf11()
+
+		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf11()
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf11()
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Pairs[componentK]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
 	})
 }
 
@@ -5017,6 +6188,113 @@ func TestQuery12_WithoutRelation(t *testing.T) {
 	})
 }
 
+func TestQuery12_Pair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair, reading its value", func(t *testing.T) {
+		w, entities := worldOf12()
+		target := w.New()
+		w.SetPair(entities[1], target, componentA{Value: 7})
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
+		var values []int
+		for row := range q.All() {
+			a, _, _, _, _, _, _, _, _, _, _, _ := row.Get()
+			values = append(values, a.Value)
+		}
+
+		assert.Equal(t, entitiesOfQuery12(q), entities[1:2])
+		assert.Equal(t, values, []int{7})
+	})
+	t.Run("matches no entity once the target ends", func(t *testing.T) {
+		w, entities := worldOf12()
+		target := w.New()
+		w.AddPair[componentA](entities[0], target)
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
+		q.Len()
+		w.Delete(target)
+		w.AddPair[componentA](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[marked](w.New())
+		}, ecs.ErrNoTerm)
+	})
+	t.Run("panics for a term bound already", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+		}, ecs.ErrNoTerm)
+	})
+}
+
+func TestQuery12_Pairs(t *testing.T) {
+	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
+		w, entities, first, second := pairedWorldOf12()
+
+		assert.Equal(t, pairsOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()), []paired{
+			{entities[1], second, 3},
+			{entities[0], first, 1},
+			{entities[0], second, 2},
+		})
+	})
+	t.Run("agrees with Tables", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf12()
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
+		var tabled []paired
+		for table := range q.Tables() {
+			a, _, _, _, _, _, _, _, _, _, _, _ := table.Get()
+			for i, entity := range table.Entities() {
+				tabled = append(tabled, paired{entity, table.Target(), a[i].Value})
+			}
+		}
+
+		assert.Equal(t, tabled, pairsOfQuery12(q))
+	})
+	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
+		w, entities, _, _ := pairedWorldOf12()
+		a, _, _, _, _, _, _, _, _, _, _, _ := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Get(entities[0])
+
+		assert.Equal(t, *a, componentA{Value: 1})
+	})
+	t.Run("counts each entity once", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf12()
+
+		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Len(), 2)
+	})
+	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
+		w, _ := worldOf12()
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		for row := range q.All() {
+			assert.True(t, row.Target().IsZero())
+		}
+		for table := range q.Tables() {
+			assert.True(t, table.Target().IsZero())
+		}
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _, _, _ := pairedWorldOf12()
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
+		assert.Allocates(t, func() {
+			for row := range q.All() {
+				entitySink = row.Target()
+			}
+		}, 0)
+	})
+	t.Run("panics for a second wildcard", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Pairs[componentL]()
+		}, ecs.ErrTwoWildcards)
+	})
+	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
+		w := ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[marked]()
+		}, ecs.ErrNoTerm)
+	})
+}
+
 func TestQuery12_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf12()
@@ -5428,6 +6706,21 @@ func TestQuery12_Batch(t *testing.T) {
 	})
 }
 
+func ExampleQuery1_Pairs() {
+	w := ecs.NewWorld()
+	borrower, bank, friend := w.New(), w.New(), w.New()
+	w.SetPair(borrower, bank, owes{Amount: 100})
+	w.SetPair(borrower, friend, owes{Amount: 5})
+	debts := ecs.NewQuery1[owes](w).Pairs[owes]()
+
+	for row := range debts.All() {
+		fmt.Println(row.Entity(), "owes", row.Target(), row.Get().Amount)
+	}
+	// Output:
+	// 1v0 owes 2v0 100
+	// 1v0 owes 3v0 5
+}
+
 func ExampleQuery2_All() {
 	w := ecs.NewWorld()
 	spawner := ecs.NewMapper2[position, velocity](w)
@@ -5478,6 +6771,13 @@ func ExampleQuery2_Batch() {
 	// 0
 }
 
+// paired is a row of a query of a term bound to pairs: its entity, the target of its pair and the
+// value of the pair.
+type paired struct {
+	entity, target ecs.Entity
+	value          int
+}
+
 // entitiesOfQuery1 returns the entities the query ranges, in the order ranged.
 func entitiesOfQuery1[A any](q *ecs.Query1[A]) []ecs.Entity {
 	var entities []ecs.Entity
@@ -5486,6 +6786,31 @@ func entitiesOfQuery1[A any](q *ecs.Query1[A]) []ecs.Entity {
 	}
 
 	return entities
+}
+
+// pairsOfQuery1 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery1(q *ecs.Query1[componentA]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf1 returns a world of the entities fillWorld1 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf1() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf1()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf1 returns a world of the entities fillWorld1 makes, and the entities.
@@ -5516,6 +6841,31 @@ func entitiesOfQuery2[A, B any](q *ecs.Query2[A, B]) []ecs.Entity {
 	}
 
 	return entities
+}
+
+// pairsOfQuery2 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery2(q *ecs.Query2[componentA, componentB]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf2 returns a world of the entities fillWorld2 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf2() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf2()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf2 returns a world of the entities fillWorld2 makes, and the entities.
@@ -5550,6 +6900,31 @@ func entitiesOfQuery3[A, B, C any](q *ecs.Query3[A, B, C]) []ecs.Entity {
 	return entities
 }
 
+// pairsOfQuery3 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery3(q *ecs.Query3[componentA, componentB, componentC]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf3 returns a world of the entities fillWorld3 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf3() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf3()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
+}
+
 // worldOf3 returns a world of the entities fillWorld3 makes, and the entities.
 func worldOf3() (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
@@ -5582,6 +6957,31 @@ func entitiesOfQuery4[A, B, C, D any](q *ecs.Query4[A, B, C, D]) []ecs.Entity {
 	}
 
 	return entities
+}
+
+// pairsOfQuery4 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery4(q *ecs.Query4[componentA, componentB, componentC, componentD]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf4 returns a world of the entities fillWorld4 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf4() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf4()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf4 returns a world of the entities fillWorld4 makes, and the entities.
@@ -5620,6 +7020,31 @@ func entitiesOfQuery5[A, B, C, D, E any](q *ecs.Query5[A, B, C, D, E]) []ecs.Ent
 	return entities
 }
 
+// pairsOfQuery5 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery5(q *ecs.Query5[componentA, componentB, componentC, componentD, componentE]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf5 returns a world of the entities fillWorld5 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf5() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf5()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
+}
+
 // worldOf5 returns a world of the entities fillWorld5 makes, and the entities.
 func worldOf5() (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
@@ -5656,6 +7081,31 @@ func entitiesOfQuery6[A, B, C, D, E, F any](q *ecs.Query6[A, B, C, D, E, F]) []e
 	}
 
 	return entities
+}
+
+// pairsOfQuery6 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery6(q *ecs.Query6[componentA, componentB, componentC, componentD, componentE, componentF]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf6 returns a world of the entities fillWorld6 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf6() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf6()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf6 returns a world of the entities fillWorld6 makes, and the entities.
@@ -5698,6 +7148,31 @@ func entitiesOfQuery7[A, B, C, D, E, F, G any](q *ecs.Query7[A, B, C, D, E, F, G
 	return entities
 }
 
+// pairsOfQuery7 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery7(q *ecs.Query7[componentA, componentB, componentC, componentD, componentE, componentF, componentG]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf7 returns a world of the entities fillWorld7 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf7() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf7()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
+}
+
 // worldOf7 returns a world of the entities fillWorld7 makes, and the entities.
 func worldOf7() (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
@@ -5738,6 +7213,31 @@ func entitiesOfQuery8[A, B, C, D, E, F, G, H any](q *ecs.Query8[A, B, C, D, E, F
 	}
 
 	return entities
+}
+
+// pairsOfQuery8 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery8(q *ecs.Query8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf8 returns a world of the entities fillWorld8 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf8() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf8()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf8 returns a world of the entities fillWorld8 makes, and the entities.
@@ -5784,6 +7284,31 @@ func entitiesOfQuery9[A, B, C, D, E, F, G, H, I any](q *ecs.Query9[A, B, C, D, E
 	return entities
 }
 
+// pairsOfQuery9 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery9(q *ecs.Query9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf9 returns a world of the entities fillWorld9 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf9() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf9()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
+}
+
 // worldOf9 returns a world of the entities fillWorld9 makes, and the entities.
 func worldOf9() (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
@@ -5828,6 +7353,31 @@ func entitiesOfQuery10[A, B, C, D, E, F, G, H, I, J any](q *ecs.Query10[A, B, C,
 	}
 
 	return entities
+}
+
+// pairsOfQuery10 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery10(q *ecs.Query10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf10 returns a world of the entities fillWorld10 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf10() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf10()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf10 returns a world of the entities fillWorld10 makes, and the entities.
@@ -5878,6 +7428,31 @@ func entitiesOfQuery11[A, B, C, D, E, F, G, H, I, J, K any](q *ecs.Query11[A, B,
 	return entities
 }
 
+// pairsOfQuery11 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery11(q *ecs.Query11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf11 returns a world of the entities fillWorld11 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf11() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf11()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
+}
+
 // worldOf11 returns a world of the entities fillWorld11 makes, and the entities.
 func worldOf11() (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
@@ -5926,6 +7501,31 @@ func entitiesOfQuery12[A, B, C, D, E, F, G, H, I, J, K, L any](q *ecs.Query12[A,
 	}
 
 	return entities
+}
+
+// pairsOfQuery12 returns the rows the query ranges, each with the target of its pair and the value
+// of its first component, in the order ranged.
+func pairsOfQuery12(q *ecs.Query12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL]) []paired {
+	var rows []paired
+	for row := range q.All() {
+		a, _, _, _, _, _, _, _, _, _, _, _ := row.Get()
+		rows = append(rows, paired{row.Entity(), row.Target(), a.Value})
+	}
+
+	return rows
+}
+
+// pairedWorldOf12 returns a world of the entities fillWorld12 makes and two targets: the first
+// entity holds a pair of componentA of each target, of one and two, given the second first, and the
+// second entity one of the second target, of three.
+func pairedWorldOf12() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+	w, entities := worldOf12()
+	first, second := w.New(), w.New()
+	w.SetPair(entities[0], second, componentA{Value: 2})
+	w.SetPair(entities[0], first, componentA{Value: 1})
+	w.SetPair(entities[1], second, componentA{Value: 3})
+
+	return w, entities, first, second
 }
 
 // worldOf12 returns a world of the entities fillWorld12 makes, and the entities.

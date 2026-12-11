@@ -2,10 +2,17 @@
 
 package ecs
 
-import "reflect"
+import (
+	"fmt"
+	"reflect"
+)
 
-// unlisted is the index of an archetype a filter examined and does not list.
-const unlisted = -1
+const (
+	// unlisted is the index of an archetype a filter examined and does not list.
+	unlisted = -1
+	// noWildcard is the wildcard of a filter whose query reads no pairs of any target.
+	noWildcard = -1
+)
 
 const (
 	// matchComponent matches the archetypes that have a component type.
@@ -21,6 +28,9 @@ const (
 // excludes, listed as the world makes them. A type or a pair the world was never given is looked
 // for again each time: no archetype made before it was given can hold it, so the archetypes already
 // examined stay as they were listed. Once the target of a pair it includes ends, it lists none.
+//
+// A query reads an archetype through its tables: one, or one for each pair of the relation of its
+// wildcard, a term of its own bound to the pairs of any target.
 type filter struct {
 	// world is the world of the archetypes.
 	world *World
@@ -29,12 +39,19 @@ type filter struct {
 	included []term
 	// excluded is the components no archetype listed has.
 	excluded []term
+	// terms is the number of the terms of the query, first among those included.
+	terms int
+	// wildcard is the place of the term of the query bound to the pairs of any target, noWildcard
+	// for none.
+	wildcard int
 
 	// list is the archetypes matched, in the order the world made them.
 	list []*archetype
-	// index is the index in the list of each archetype examined, by its id, unlisted for one not
-	// matched; its length is the number of archetypes examined.
+	// index is the index of the first table of each archetype examined, by its id, unlisted for one
+	// not matched; its length is the number of archetypes examined.
 	index []int
+	// tables is the number of the tables of the archetypes listed.
+	tables int
 
 	// targeted reports whether the filter includes the pair of a target, which only the end of a
 	// target changes.
@@ -43,9 +60,10 @@ type filter struct {
 	epoch int
 }
 
-// newFilter returns the filter of the archetypes of the world with the components of the terms.
+// newFilter returns the filter of the archetypes of the world with the components of the terms of
+// a query.
 func newFilter(world *World, terms ...term) filter {
-	return filter{world: world, included: terms}
+	return filter{world: world, included: terms, terms: len(terms), wildcard: noWildcard}
 }
 
 // with narrows the filter to the archetypes that have the component of the term too, examined
@@ -61,6 +79,33 @@ func (f *filter) with(t term) {
 func (f *filter) without(t term) {
 	f.excluded = append(f.excluded, t)
 	f.clear()
+}
+
+// bind puts the term, of a pair or of the pairs of any target, in place of the first term of the
+// query of its type not bound yet, examined again from the first. It panics with ErrNoTerm where
+// the query has no such term, and with ErrTwoWildcards for the pairs of any target where another
+// term is bound to them.
+func (f *filter) bind(t term) {
+	for i, bound := range f.included[:f.terms] {
+		if bound.kind != t.kind || bound.match != matchComponent {
+			continue
+		}
+
+		if t.match == matchRelation {
+			if f.wildcard != noWildcard {
+				panic(fmt.Errorf("%w: %s", ErrTwoWildcards, t.kind))
+			}
+			f.wildcard = i
+		}
+
+		f.included[i] = t
+		f.target(t)
+		f.clear()
+
+		return
+	}
+
+	panic(fmt.Errorf("%w: %s", ErrNoTerm, t.kind))
 }
 
 // refresh examines the archetypes the world made since the last refresh and returns those it
@@ -115,8 +160,19 @@ func (f *filter) len() int {
 	return count
 }
 
-// locate returns the index in the list of the archetype of the entity, as the last refresh listed
-// it, and the row of the entity there, and false where the entity is not alive or not listed.
+// pairs returns the pairs of the relation of the wildcard the archetype holds, one for each of its
+// tables, none for a filter of no wildcard.
+func (f *filter) pairs(a *archetype) []component {
+	if f.wildcard == noWildcard {
+		return nil
+	}
+
+	return a.pairs(f.included[f.wildcard].component.id)
+}
+
+// locate returns the index of the first table of the archetype of the entity, as the last refresh
+// listed it, and the row of the entity there, and false where the entity is not alive or not
+// listed.
 func (f *filter) locate(entity Entity) (int, archetypeRow, bool) {
 	if !f.world.Contains(entity) {
 		return 0, 0, false
@@ -136,7 +192,7 @@ func (f *filter) target(t term) {
 // clear forgets the archetypes examined.
 func (f *filter) clear() {
 	clear(f.list)
-	f.list, f.index = f.list[:0], f.index[:0]
+	f.list, f.index, f.tables = f.list[:0], f.index[:0], 0
 }
 
 // resolve looks up the components of the terms the world was given since the last refresh.
@@ -149,12 +205,13 @@ func (f *filter) resolve() {
 	}
 }
 
-// examine records the index of the archetype, the next the world made, appending it to the list
-// where the filter matches it.
+// examine records the index of the first table of the archetype, the next the world made,
+// appending it to the list where the filter matches it.
 func (f *filter) examine(a *archetype) {
 	if f.matches(a) {
-		f.index = append(f.index, len(f.list))
+		f.index = append(f.index, f.tables)
 		f.list = append(f.list, a)
+		f.tables += max(len(f.pairs(a)), 1)
 	} else {
 		f.index = append(f.index, unlisted)
 	}
@@ -218,6 +275,16 @@ func (t *term) resolve(components *components) {
 	}
 
 	t.component, t.found = c, ok
+}
+
+// componentIn returns the component the term reads in a table of the pair: the pair for a term of
+// the pairs of any target, its own for any other.
+func (t *term) componentIn(pair component) component {
+	if t.match == matchRelation {
+		return pair
+	}
+
+	return t.component
 }
 
 // isExpired reports whether the term is of a pair whose target the world no longer contains, so it

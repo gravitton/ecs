@@ -123,11 +123,22 @@ func (a *archetype) has(c component) bool {
 }
 
 // hasPairs reports whether the entities of the archetype have a pair of the relation of the id, of
-// any target. The pairs of a relation lie together, from the place its pair of no target would take.
+// any target.
 func (a *archetype) hasPairs(relation id) bool {
-	at, _ := a.search(relation.pairWith(Entity{}))
+	return len(a.pairs(relation)) > 0
+}
 
-	return at < len(a.components) && a.components[at].id.isPairOf(relation)
+// pairs returns the pairs of the relation of the id the archetype has, by their targets. The pairs
+// of a relation lie together, from the place its pair of no target would take.
+func (a *archetype) pairs(relation id) []component {
+	first, _ := a.search(relation.pairWith(Entity{}))
+
+	end := first
+	for end < len(a.components) && a.components[end].id.isPairOf(relation) {
+		end++
+	}
+
+	return a.components[first:end]
 }
 
 // get returns the element of the component of the entity at the row, nil where the archetype

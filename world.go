@@ -2,6 +2,8 @@
 
 package ecs
 
+import "iter"
+
 // World is a set of entities and their components. The zero World is a world of no entity, as
 // NewWorld returns.
 type World struct {
@@ -141,6 +143,32 @@ func (w *World) GetPair[T any](entity, target Entity) *T {
 	a, row := w.locate(entity)
 
 	return a.get[T](c, row)
+}
+
+// Pairs returns an iterator over the pairs of the relation T the entity holds, the target and the
+// value of each, in the order of their targets' slots, none for a stale handle. While it is ranged,
+// the world is locked as by the range of a query.
+func (w *World) Pairs[T any](entity Entity) iter.Seq2[Entity, *T] {
+	return func(yield func(Entity, *T) bool) {
+		if !w.Contains(entity) {
+			return
+		}
+
+		relation, ok := w.lookupComponent[T]()
+		if !ok {
+			return
+		}
+
+		w.lock()
+		defer w.unlock()
+
+		a, row := w.locate(entity)
+		for _, pair := range a.pairs(relation.id) {
+			if !yield(w.entities.get(pair.id.target()), a.get[T](pair, row)) {
+				return
+			}
+		}
+	}
 }
 
 // Has reports whether the entity has a component of type T.

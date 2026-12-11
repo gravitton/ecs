@@ -66,7 +66,29 @@ func (q *Query1[A]) WithoutRelation[T any]() *Query1[A] {
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query1[A]) Pair[T any](target Entity) *Query1[A] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query1[A]) Pairs[T any]() *Query1[A] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query1[A]) Len() int {
 	q.refresh()
 
@@ -74,7 +96,8 @@ func (q *Query1[A]) Len() int {
 }
 
 // Get returns the component of the entity where the query matches it, nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query1[A]) Get(entity Entity) *A {
 	q.refresh()
 
@@ -99,9 +122,11 @@ func (q *Query1[A]) All() iter.Seq[Row1[A]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row1[A]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 				}
 
@@ -114,7 +139,8 @@ func (q *Query1[A]) All() iter.Seq[Row1[A]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query1[A]) Tables() iter.Seq[Table1[A]] {
 	return func(yield func(Table1[A]) bool) {
 		q.refresh()
@@ -129,6 +155,7 @@ func (q *Query1[A]) Tables() iter.Seq[Table1[A]] {
 
 			t := Table1[A]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 			}
 
@@ -170,13 +197,22 @@ func (q *Query1[A]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns1[A](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns1[A](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns1[A](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row1 is an entity a Query1 ranges and its component.
 type Row1[A any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 }
@@ -184,6 +220,12 @@ type Row1[A any] struct {
 // Entity returns the entity of the row.
 func (r Row1[A]) Entity() Entity {
 	return r.entity
+}
+
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row1[A]) Target() Entity {
+	return r.target
 }
 
 // Get returns the component of the entity of the row, changed through its pointer until the
@@ -196,6 +238,7 @@ func (r Row1[A]) Get() *A {
 // an element for each entity at its place among them.
 type Table1[A any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 }
@@ -205,24 +248,33 @@ func (t Table1[A]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table1[A]) Target() Entity {
+	return t.target
+}
+
 // Get returns the column of the component of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table1[A]) Get() []A {
 	return t.a
 }
 
-// columns1 is an archetype a Query1 matched and the columns of its components there.
+// columns1 is a table a Query1 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns1[A any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 }
 
-// newColumns1 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns1[A any](a *archetype, terms []term) columns1[A] {
-	c := columns1[A]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
+// newColumns1 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns1[A any](a *archetype, terms []term, pair component) columns1[A] {
+	c := columns1[A]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
 
 	return c
 }
@@ -288,7 +340,29 @@ func (q *Query2[A, B]) WithoutRelation[T any]() *Query2[A, B] {
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query2[A, B]) Pair[T any](target Entity) *Query2[A, B] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query2[A, B]) Pairs[T any]() *Query2[A, B] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query2[A, B]) Len() int {
 	q.refresh()
 
@@ -296,7 +370,8 @@ func (q *Query2[A, B]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query2[A, B]) Get(entity Entity) (*A, *B) {
 	q.refresh()
 
@@ -322,9 +397,11 @@ func (q *Query2[A, B]) All() iter.Seq[Row2[A, B]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row2[A, B]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 				}
@@ -338,7 +415,8 @@ func (q *Query2[A, B]) All() iter.Seq[Row2[A, B]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query2[A, B]) Tables() iter.Seq[Table2[A, B]] {
 	return func(yield func(Table2[A, B]) bool) {
 		q.refresh()
@@ -353,6 +431,7 @@ func (q *Query2[A, B]) Tables() iter.Seq[Table2[A, B]] {
 
 			t := Table2[A, B]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 			}
@@ -395,13 +474,22 @@ func (q *Query2[A, B]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns2[A, B](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns2[A, B](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns2[A, B](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row2 is an entity a Query2 ranges and its components.
 type Row2[A, B any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -410,6 +498,12 @@ type Row2[A, B any] struct {
 // Entity returns the entity of the row.
 func (r Row2[A, B]) Entity() Entity {
 	return r.entity
+}
+
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row2[A, B]) Target() Entity {
+	return r.target
 }
 
 // Get returns the components of the entity of the row, changed through their pointers until the
@@ -422,6 +516,7 @@ func (r Row2[A, B]) Get() (*A, *B) {
 // an element for each entity at its place among them.
 type Table2[A, B any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -432,26 +527,35 @@ func (t Table2[A, B]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table2[A, B]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table2[A, B]) Get() ([]A, []B) {
 	return t.a, t.b
 }
 
-// columns2 is an archetype a Query2 matched and the columns of its components there.
+// columns2 is a table a Query2 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns2[A, B any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
 }
 
-// newColumns2 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns2[A, B any](a *archetype, terms []term) columns2[A, B] {
-	c := columns2[A, B]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
+// newColumns2 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns2[A, B any](a *archetype, terms []term, pair component) columns2[A, B] {
+	c := columns2[A, B]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
 
 	return c
 }
@@ -518,7 +622,29 @@ func (q *Query3[A, B, C]) WithoutRelation[T any]() *Query3[A, B, C] {
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query3[A, B, C]) Pair[T any](target Entity) *Query3[A, B, C] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query3[A, B, C]) Pairs[T any]() *Query3[A, B, C] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query3[A, B, C]) Len() int {
 	q.refresh()
 
@@ -526,7 +652,8 @@ func (q *Query3[A, B, C]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query3[A, B, C]) Get(entity Entity) (*A, *B, *C) {
 	q.refresh()
 
@@ -553,9 +680,11 @@ func (q *Query3[A, B, C]) All() iter.Seq[Row3[A, B, C]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row3[A, B, C]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -570,7 +699,8 @@ func (q *Query3[A, B, C]) All() iter.Seq[Row3[A, B, C]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query3[A, B, C]) Tables() iter.Seq[Table3[A, B, C]] {
 	return func(yield func(Table3[A, B, C]) bool) {
 		q.refresh()
@@ -585,6 +715,7 @@ func (q *Query3[A, B, C]) Tables() iter.Seq[Table3[A, B, C]] {
 
 			t := Table3[A, B, C]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -628,13 +759,22 @@ func (q *Query3[A, B, C]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns3[A, B, C](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns3[A, B, C](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns3[A, B, C](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row3 is an entity a Query3 ranges and its components.
 type Row3[A, B, C any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -644,6 +784,12 @@ type Row3[A, B, C any] struct {
 // Entity returns the entity of the row.
 func (r Row3[A, B, C]) Entity() Entity {
 	return r.entity
+}
+
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row3[A, B, C]) Target() Entity {
+	return r.target
 }
 
 // Get returns the components of the entity of the row, changed through their pointers until the
@@ -656,6 +802,7 @@ func (r Row3[A, B, C]) Get() (*A, *B, *C) {
 // an element for each entity at its place among them.
 type Table3[A, B, C any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -667,28 +814,37 @@ func (t Table3[A, B, C]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table3[A, B, C]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table3[A, B, C]) Get() ([]A, []B, []C) {
 	return t.a, t.b, t.c
 }
 
-// columns3 is an archetype a Query3 matched and the columns of its components there.
+// columns3 is a table a Query3 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns3[A, B, C any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
 	c *typedColumn[C]
 }
 
-// newColumns3 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns3[A, B, C any](a *archetype, terms []term) columns3[A, B, C] {
-	c := columns3[A, B, C]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
+// newColumns3 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns3[A, B, C any](a *archetype, terms []term, pair component) columns3[A, B, C] {
+	c := columns3[A, B, C]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
 
 	return c
 }
@@ -756,7 +912,29 @@ func (q *Query4[A, B, C, D]) WithoutRelation[T any]() *Query4[A, B, C, D] {
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query4[A, B, C, D]) Pair[T any](target Entity) *Query4[A, B, C, D] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query4[A, B, C, D]) Pairs[T any]() *Query4[A, B, C, D] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query4[A, B, C, D]) Len() int {
 	q.refresh()
 
@@ -764,7 +942,8 @@ func (q *Query4[A, B, C, D]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query4[A, B, C, D]) Get(entity Entity) (*A, *B, *C, *D) {
 	q.refresh()
 
@@ -792,9 +971,11 @@ func (q *Query4[A, B, C, D]) All() iter.Seq[Row4[A, B, C, D]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row4[A, B, C, D]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -810,7 +991,8 @@ func (q *Query4[A, B, C, D]) All() iter.Seq[Row4[A, B, C, D]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query4[A, B, C, D]) Tables() iter.Seq[Table4[A, B, C, D]] {
 	return func(yield func(Table4[A, B, C, D]) bool) {
 		q.refresh()
@@ -825,6 +1007,7 @@ func (q *Query4[A, B, C, D]) Tables() iter.Seq[Table4[A, B, C, D]] {
 
 			t := Table4[A, B, C, D]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -869,13 +1052,22 @@ func (q *Query4[A, B, C, D]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns4[A, B, C, D](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns4[A, B, C, D](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns4[A, B, C, D](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row4 is an entity a Query4 ranges and its components.
 type Row4[A, B, C, D any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -888,6 +1080,12 @@ func (r Row4[A, B, C, D]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row4[A, B, C, D]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row4[A, B, C, D]) Get() (*A, *B, *C, *D) {
@@ -898,6 +1096,7 @@ func (r Row4[A, B, C, D]) Get() (*A, *B, *C, *D) {
 // an element for each entity at its place among them.
 type Table4[A, B, C, D any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -910,15 +1109,23 @@ func (t Table4[A, B, C, D]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table4[A, B, C, D]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table4[A, B, C, D]) Get() ([]A, []B, []C, []D) {
 	return t.a, t.b, t.c, t.d
 }
 
-// columns4 is an archetype a Query4 matched and the columns of its components there.
+// columns4 is a table a Query4 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns4[A, B, C, D any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -926,14 +1133,15 @@ type columns4[A, B, C, D any] struct {
 	d *typedColumn[D]
 }
 
-// newColumns4 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns4[A, B, C, D any](a *archetype, terms []term) columns4[A, B, C, D] {
-	c := columns4[A, B, C, D]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
+// newColumns4 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns4[A, B, C, D any](a *archetype, terms []term, pair component) columns4[A, B, C, D] {
+	c := columns4[A, B, C, D]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
 
 	return c
 }
@@ -1002,7 +1210,29 @@ func (q *Query5[A, B, C, D, E]) WithoutRelation[T any]() *Query5[A, B, C, D, E] 
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query5[A, B, C, D, E]) Pair[T any](target Entity) *Query5[A, B, C, D, E] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query5[A, B, C, D, E]) Pairs[T any]() *Query5[A, B, C, D, E] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query5[A, B, C, D, E]) Len() int {
 	q.refresh()
 
@@ -1010,7 +1240,8 @@ func (q *Query5[A, B, C, D, E]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query5[A, B, C, D, E]) Get(entity Entity) (*A, *B, *C, *D, *E) {
 	q.refresh()
 
@@ -1039,9 +1270,11 @@ func (q *Query5[A, B, C, D, E]) All() iter.Seq[Row5[A, B, C, D, E]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row5[A, B, C, D, E]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -1058,7 +1291,8 @@ func (q *Query5[A, B, C, D, E]) All() iter.Seq[Row5[A, B, C, D, E]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query5[A, B, C, D, E]) Tables() iter.Seq[Table5[A, B, C, D, E]] {
 	return func(yield func(Table5[A, B, C, D, E]) bool) {
 		q.refresh()
@@ -1073,6 +1307,7 @@ func (q *Query5[A, B, C, D, E]) Tables() iter.Seq[Table5[A, B, C, D, E]] {
 
 			t := Table5[A, B, C, D, E]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -1118,13 +1353,22 @@ func (q *Query5[A, B, C, D, E]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns5[A, B, C, D, E](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns5[A, B, C, D, E](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns5[A, B, C, D, E](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row5 is an entity a Query5 ranges and its components.
 type Row5[A, B, C, D, E any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -1138,6 +1382,12 @@ func (r Row5[A, B, C, D, E]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row5[A, B, C, D, E]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row5[A, B, C, D, E]) Get() (*A, *B, *C, *D, *E) {
@@ -1148,6 +1398,7 @@ func (r Row5[A, B, C, D, E]) Get() (*A, *B, *C, *D, *E) {
 // an element for each entity at its place among them.
 type Table5[A, B, C, D, E any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -1161,15 +1412,23 @@ func (t Table5[A, B, C, D, E]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table5[A, B, C, D, E]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table5[A, B, C, D, E]) Get() ([]A, []B, []C, []D, []E) {
 	return t.a, t.b, t.c, t.d, t.e
 }
 
-// columns5 is an archetype a Query5 matched and the columns of its components there.
+// columns5 is a table a Query5 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns5[A, B, C, D, E any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -1178,15 +1437,16 @@ type columns5[A, B, C, D, E any] struct {
 	e *typedColumn[E]
 }
 
-// newColumns5 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns5[A, B, C, D, E any](a *archetype, terms []term) columns5[A, B, C, D, E] {
-	c := columns5[A, B, C, D, E]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
+// newColumns5 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns5[A, B, C, D, E any](a *archetype, terms []term, pair component) columns5[A, B, C, D, E] {
+	c := columns5[A, B, C, D, E]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
 
 	return c
 }
@@ -1256,7 +1516,29 @@ func (q *Query6[A, B, C, D, E, F]) WithoutRelation[T any]() *Query6[A, B, C, D, 
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query6[A, B, C, D, E, F]) Pair[T any](target Entity) *Query6[A, B, C, D, E, F] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query6[A, B, C, D, E, F]) Pairs[T any]() *Query6[A, B, C, D, E, F] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query6[A, B, C, D, E, F]) Len() int {
 	q.refresh()
 
@@ -1264,7 +1546,8 @@ func (q *Query6[A, B, C, D, E, F]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query6[A, B, C, D, E, F]) Get(entity Entity) (*A, *B, *C, *D, *E, *F) {
 	q.refresh()
 
@@ -1294,9 +1577,11 @@ func (q *Query6[A, B, C, D, E, F]) All() iter.Seq[Row6[A, B, C, D, E, F]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row6[A, B, C, D, E, F]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -1314,7 +1599,8 @@ func (q *Query6[A, B, C, D, E, F]) All() iter.Seq[Row6[A, B, C, D, E, F]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query6[A, B, C, D, E, F]) Tables() iter.Seq[Table6[A, B, C, D, E, F]] {
 	return func(yield func(Table6[A, B, C, D, E, F]) bool) {
 		q.refresh()
@@ -1329,6 +1615,7 @@ func (q *Query6[A, B, C, D, E, F]) Tables() iter.Seq[Table6[A, B, C, D, E, F]] {
 
 			t := Table6[A, B, C, D, E, F]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -1375,13 +1662,22 @@ func (q *Query6[A, B, C, D, E, F]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns6[A, B, C, D, E, F](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns6[A, B, C, D, E, F](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns6[A, B, C, D, E, F](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row6 is an entity a Query6 ranges and its components.
 type Row6[A, B, C, D, E, F any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -1396,6 +1692,12 @@ func (r Row6[A, B, C, D, E, F]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row6[A, B, C, D, E, F]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row6[A, B, C, D, E, F]) Get() (*A, *B, *C, *D, *E, *F) {
@@ -1406,6 +1708,7 @@ func (r Row6[A, B, C, D, E, F]) Get() (*A, *B, *C, *D, *E, *F) {
 // an element for each entity at its place among them.
 type Table6[A, B, C, D, E, F any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -1420,15 +1723,23 @@ func (t Table6[A, B, C, D, E, F]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table6[A, B, C, D, E, F]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table6[A, B, C, D, E, F]) Get() ([]A, []B, []C, []D, []E, []F) {
 	return t.a, t.b, t.c, t.d, t.e, t.f
 }
 
-// columns6 is an archetype a Query6 matched and the columns of its components there.
+// columns6 is a table a Query6 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns6[A, B, C, D, E, F any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -1438,16 +1749,17 @@ type columns6[A, B, C, D, E, F any] struct {
 	f *typedColumn[F]
 }
 
-// newColumns6 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns6[A, B, C, D, E, F any](a *archetype, terms []term) columns6[A, B, C, D, E, F] {
-	c := columns6[A, B, C, D, E, F]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
+// newColumns6 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns6[A, B, C, D, E, F any](a *archetype, terms []term, pair component) columns6[A, B, C, D, E, F] {
+	c := columns6[A, B, C, D, E, F]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
 
 	return c
 }
@@ -1518,7 +1830,29 @@ func (q *Query7[A, B, C, D, E, F, G]) WithoutRelation[T any]() *Query7[A, B, C, 
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query7[A, B, C, D, E, F, G]) Pair[T any](target Entity) *Query7[A, B, C, D, E, F, G] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query7[A, B, C, D, E, F, G]) Pairs[T any]() *Query7[A, B, C, D, E, F, G] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query7[A, B, C, D, E, F, G]) Len() int {
 	q.refresh()
 
@@ -1526,7 +1860,8 @@ func (q *Query7[A, B, C, D, E, F, G]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query7[A, B, C, D, E, F, G]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G) {
 	q.refresh()
 
@@ -1557,9 +1892,11 @@ func (q *Query7[A, B, C, D, E, F, G]) All() iter.Seq[Row7[A, B, C, D, E, F, G]] 
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row7[A, B, C, D, E, F, G]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -1578,7 +1915,8 @@ func (q *Query7[A, B, C, D, E, F, G]) All() iter.Seq[Row7[A, B, C, D, E, F, G]] 
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query7[A, B, C, D, E, F, G]) Tables() iter.Seq[Table7[A, B, C, D, E, F, G]] {
 	return func(yield func(Table7[A, B, C, D, E, F, G]) bool) {
 		q.refresh()
@@ -1593,6 +1931,7 @@ func (q *Query7[A, B, C, D, E, F, G]) Tables() iter.Seq[Table7[A, B, C, D, E, F,
 
 			t := Table7[A, B, C, D, E, F, G]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -1640,13 +1979,22 @@ func (q *Query7[A, B, C, D, E, F, G]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns7[A, B, C, D, E, F, G](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns7[A, B, C, D, E, F, G](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns7[A, B, C, D, E, F, G](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row7 is an entity a Query7 ranges and its components.
 type Row7[A, B, C, D, E, F, G any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -1662,6 +2010,12 @@ func (r Row7[A, B, C, D, E, F, G]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row7[A, B, C, D, E, F, G]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row7[A, B, C, D, E, F, G]) Get() (*A, *B, *C, *D, *E, *F, *G) {
@@ -1672,6 +2026,7 @@ func (r Row7[A, B, C, D, E, F, G]) Get() (*A, *B, *C, *D, *E, *F, *G) {
 // an element for each entity at its place among them.
 type Table7[A, B, C, D, E, F, G any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -1687,15 +2042,23 @@ func (t Table7[A, B, C, D, E, F, G]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table7[A, B, C, D, E, F, G]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table7[A, B, C, D, E, F, G]) Get() ([]A, []B, []C, []D, []E, []F, []G) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g
 }
 
-// columns7 is an archetype a Query7 matched and the columns of its components there.
+// columns7 is a table a Query7 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns7[A, B, C, D, E, F, G any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -1706,17 +2069,18 @@ type columns7[A, B, C, D, E, F, G any] struct {
 	g *typedColumn[G]
 }
 
-// newColumns7 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns7[A, B, C, D, E, F, G any](a *archetype, terms []term) columns7[A, B, C, D, E, F, G] {
-	c := columns7[A, B, C, D, E, F, G]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
+// newColumns7 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns7[A, B, C, D, E, F, G any](a *archetype, terms []term, pair component) columns7[A, B, C, D, E, F, G] {
+	c := columns7[A, B, C, D, E, F, G]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
 
 	return c
 }
@@ -1788,7 +2152,29 @@ func (q *Query8[A, B, C, D, E, F, G, H]) WithoutRelation[T any]() *Query8[A, B, 
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query8[A, B, C, D, E, F, G, H]) Pair[T any](target Entity) *Query8[A, B, C, D, E, F, G, H] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query8[A, B, C, D, E, F, G, H]) Pairs[T any]() *Query8[A, B, C, D, E, F, G, H] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query8[A, B, C, D, E, F, G, H]) Len() int {
 	q.refresh()
 
@@ -1796,7 +2182,8 @@ func (q *Query8[A, B, C, D, E, F, G, H]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query8[A, B, C, D, E, F, G, H]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H) {
 	q.refresh()
 
@@ -1828,9 +2215,11 @@ func (q *Query8[A, B, C, D, E, F, G, H]) All() iter.Seq[Row8[A, B, C, D, E, F, G
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row8[A, B, C, D, E, F, G, H]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -1850,7 +2239,8 @@ func (q *Query8[A, B, C, D, E, F, G, H]) All() iter.Seq[Row8[A, B, C, D, E, F, G
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query8[A, B, C, D, E, F, G, H]) Tables() iter.Seq[Table8[A, B, C, D, E, F, G, H]] {
 	return func(yield func(Table8[A, B, C, D, E, F, G, H]) bool) {
 		q.refresh()
@@ -1865,6 +2255,7 @@ func (q *Query8[A, B, C, D, E, F, G, H]) Tables() iter.Seq[Table8[A, B, C, D, E,
 
 			t := Table8[A, B, C, D, E, F, G, H]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -1913,13 +2304,22 @@ func (q *Query8[A, B, C, D, E, F, G, H]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns8[A, B, C, D, E, F, G, H](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns8[A, B, C, D, E, F, G, H](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns8[A, B, C, D, E, F, G, H](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row8 is an entity a Query8 ranges and its components.
 type Row8[A, B, C, D, E, F, G, H any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -1936,6 +2336,12 @@ func (r Row8[A, B, C, D, E, F, G, H]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row8[A, B, C, D, E, F, G, H]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row8[A, B, C, D, E, F, G, H]) Get() (*A, *B, *C, *D, *E, *F, *G, *H) {
@@ -1946,6 +2352,7 @@ func (r Row8[A, B, C, D, E, F, G, H]) Get() (*A, *B, *C, *D, *E, *F, *G, *H) {
 // an element for each entity at its place among them.
 type Table8[A, B, C, D, E, F, G, H any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -1962,15 +2369,23 @@ func (t Table8[A, B, C, D, E, F, G, H]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table8[A, B, C, D, E, F, G, H]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table8[A, B, C, D, E, F, G, H]) Get() ([]A, []B, []C, []D, []E, []F, []G, []H) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.h
 }
 
-// columns8 is an archetype a Query8 matched and the columns of its components there.
+// columns8 is a table a Query8 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns8[A, B, C, D, E, F, G, H any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -1982,18 +2397,19 @@ type columns8[A, B, C, D, E, F, G, H any] struct {
 	h *typedColumn[H]
 }
 
-// newColumns8 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns8[A, B, C, D, E, F, G, H any](a *archetype, terms []term) columns8[A, B, C, D, E, F, G, H] {
-	c := columns8[A, B, C, D, E, F, G, H]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
-	c.h, _ = a.lookupColumn[H](terms[7].component)
+// newColumns8 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns8[A, B, C, D, E, F, G, H any](a *archetype, terms []term, pair component) columns8[A, B, C, D, E, F, G, H] {
+	c := columns8[A, B, C, D, E, F, G, H]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
+	c.h, _ = a.lookupColumn[H](terms[7].componentIn(pair))
 
 	return c
 }
@@ -2066,7 +2482,29 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) WithoutRelation[T any]() *Query9[A, 
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query9[A, B, C, D, E, F, G, H, I]) Pair[T any](target Entity) *Query9[A, B, C, D, E, F, G, H, I] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query9[A, B, C, D, E, F, G, H, I]) Pairs[T any]() *Query9[A, B, C, D, E, F, G, H, I] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query9[A, B, C, D, E, F, G, H, I]) Len() int {
 	q.refresh()
 
@@ -2074,7 +2512,8 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query9[A, B, C, D, E, F, G, H, I]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I) {
 	q.refresh()
 
@@ -2107,9 +2546,11 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) All() iter.Seq[Row9[A, B, C, D, E, F
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row9[A, B, C, D, E, F, G, H, I]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -2130,7 +2571,8 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) All() iter.Seq[Row9[A, B, C, D, E, F
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query9[A, B, C, D, E, F, G, H, I]) Tables() iter.Seq[Table9[A, B, C, D, E, F, G, H, I]] {
 	return func(yield func(Table9[A, B, C, D, E, F, G, H, I]) bool) {
 		q.refresh()
@@ -2145,6 +2587,7 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) Tables() iter.Seq[Table9[A, B, C, D,
 
 			t := Table9[A, B, C, D, E, F, G, H, I]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -2194,13 +2637,22 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns9[A, B, C, D, E, F, G, H, I](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns9[A, B, C, D, E, F, G, H, I](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns9[A, B, C, D, E, F, G, H, I](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row9 is an entity a Query9 ranges and its components.
 type Row9[A, B, C, D, E, F, G, H, I any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -2218,6 +2670,12 @@ func (r Row9[A, B, C, D, E, F, G, H, I]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row9[A, B, C, D, E, F, G, H, I]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row9[A, B, C, D, E, F, G, H, I]) Get() (*A, *B, *C, *D, *E, *F, *G, *H, *I) {
@@ -2228,6 +2686,7 @@ func (r Row9[A, B, C, D, E, F, G, H, I]) Get() (*A, *B, *C, *D, *E, *F, *G, *H, 
 // an element for each entity at its place among them.
 type Table9[A, B, C, D, E, F, G, H, I any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -2245,15 +2704,23 @@ func (t Table9[A, B, C, D, E, F, G, H, I]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table9[A, B, C, D, E, F, G, H, I]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table9[A, B, C, D, E, F, G, H, I]) Get() ([]A, []B, []C, []D, []E, []F, []G, []H, []I) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.h, t.i
 }
 
-// columns9 is an archetype a Query9 matched and the columns of its components there.
+// columns9 is a table a Query9 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns9[A, B, C, D, E, F, G, H, I any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -2266,19 +2733,20 @@ type columns9[A, B, C, D, E, F, G, H, I any] struct {
 	i *typedColumn[I]
 }
 
-// newColumns9 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns9[A, B, C, D, E, F, G, H, I any](a *archetype, terms []term) columns9[A, B, C, D, E, F, G, H, I] {
-	c := columns9[A, B, C, D, E, F, G, H, I]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
-	c.h, _ = a.lookupColumn[H](terms[7].component)
-	c.i, _ = a.lookupColumn[I](terms[8].component)
+// newColumns9 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns9[A, B, C, D, E, F, G, H, I any](a *archetype, terms []term, pair component) columns9[A, B, C, D, E, F, G, H, I] {
+	c := columns9[A, B, C, D, E, F, G, H, I]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
+	c.h, _ = a.lookupColumn[H](terms[7].componentIn(pair))
+	c.i, _ = a.lookupColumn[I](terms[8].componentIn(pair))
 
 	return c
 }
@@ -2352,7 +2820,29 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) WithoutRelation[T any]() *Query1
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Pair[T any](target Entity) *Query10[A, B, C, D, E, F, G, H, I, J] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Pairs[T any]() *Query10[A, B, C, D, E, F, G, H, I, J] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Len() int {
 	q.refresh()
 
@@ -2360,7 +2850,8 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J) {
 	q.refresh()
 
@@ -2394,9 +2885,11 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) All() iter.Seq[Row10[A, B, C, D,
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row10[A, B, C, D, E, F, G, H, I, J]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -2418,7 +2911,8 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) All() iter.Seq[Row10[A, B, C, D,
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Tables() iter.Seq[Table10[A, B, C, D, E, F, G, H, I, J]] {
 	return func(yield func(Table10[A, B, C, D, E, F, G, H, I, J]) bool) {
 		q.refresh()
@@ -2433,6 +2927,7 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Tables() iter.Seq[Table10[A, B, 
 
 			t := Table10[A, B, C, D, E, F, G, H, I, J]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -2483,13 +2978,22 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns10[A, B, C, D, E, F, G, H, I, J](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns10[A, B, C, D, E, F, G, H, I, J](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns10[A, B, C, D, E, F, G, H, I, J](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row10 is an entity a Query10 ranges and its components.
 type Row10[A, B, C, D, E, F, G, H, I, J any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -2508,6 +3012,12 @@ func (r Row10[A, B, C, D, E, F, G, H, I, J]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row10[A, B, C, D, E, F, G, H, I, J]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row10[A, B, C, D, E, F, G, H, I, J]) Get() (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J) {
@@ -2518,6 +3028,7 @@ func (r Row10[A, B, C, D, E, F, G, H, I, J]) Get() (*A, *B, *C, *D, *E, *F, *G, 
 // an element for each entity at its place among them.
 type Table10[A, B, C, D, E, F, G, H, I, J any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -2536,15 +3047,23 @@ func (t Table10[A, B, C, D, E, F, G, H, I, J]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table10[A, B, C, D, E, F, G, H, I, J]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table10[A, B, C, D, E, F, G, H, I, J]) Get() ([]A, []B, []C, []D, []E, []F, []G, []H, []I, []J) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.h, t.i, t.j
 }
 
-// columns10 is an archetype a Query10 matched and the columns of its components there.
+// columns10 is a table a Query10 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns10[A, B, C, D, E, F, G, H, I, J any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -2558,20 +3077,21 @@ type columns10[A, B, C, D, E, F, G, H, I, J any] struct {
 	j *typedColumn[J]
 }
 
-// newColumns10 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns10[A, B, C, D, E, F, G, H, I, J any](a *archetype, terms []term) columns10[A, B, C, D, E, F, G, H, I, J] {
-	c := columns10[A, B, C, D, E, F, G, H, I, J]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
-	c.h, _ = a.lookupColumn[H](terms[7].component)
-	c.i, _ = a.lookupColumn[I](terms[8].component)
-	c.j, _ = a.lookupColumn[J](terms[9].component)
+// newColumns10 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns10[A, B, C, D, E, F, G, H, I, J any](a *archetype, terms []term, pair component) columns10[A, B, C, D, E, F, G, H, I, J] {
+	c := columns10[A, B, C, D, E, F, G, H, I, J]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
+	c.h, _ = a.lookupColumn[H](terms[7].componentIn(pair))
+	c.i, _ = a.lookupColumn[I](terms[8].componentIn(pair))
+	c.j, _ = a.lookupColumn[J](terms[9].componentIn(pair))
 
 	return c
 }
@@ -2646,7 +3166,29 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) WithoutRelation[T any]() *Que
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Pair[T any](target Entity) *Query11[A, B, C, D, E, F, G, H, I, J, K] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Pairs[T any]() *Query11[A, B, C, D, E, F, G, H, I, J, K] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Len() int {
 	q.refresh()
 
@@ -2654,7 +3196,8 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K) {
 	q.refresh()
 
@@ -2689,9 +3232,11 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) All() iter.Seq[Row11[A, B, C,
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row11[A, B, C, D, E, F, G, H, I, J, K]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -2714,7 +3259,8 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) All() iter.Seq[Row11[A, B, C,
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Tables() iter.Seq[Table11[A, B, C, D, E, F, G, H, I, J, K]] {
 	return func(yield func(Table11[A, B, C, D, E, F, G, H, I, J, K]) bool) {
 		q.refresh()
@@ -2729,6 +3275,7 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Tables() iter.Seq[Table11[A, 
 
 			t := Table11[A, B, C, D, E, F, G, H, I, J, K]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -2780,13 +3327,22 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns11[A, B, C, D, E, F, G, H, I, J, K](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns11[A, B, C, D, E, F, G, H, I, J, K](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns11[A, B, C, D, E, F, G, H, I, J, K](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row11 is an entity a Query11 ranges and its components.
 type Row11[A, B, C, D, E, F, G, H, I, J, K any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -2806,6 +3362,12 @@ func (r Row11[A, B, C, D, E, F, G, H, I, J, K]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row11[A, B, C, D, E, F, G, H, I, J, K]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row11[A, B, C, D, E, F, G, H, I, J, K]) Get() (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K) {
@@ -2816,6 +3378,7 @@ func (r Row11[A, B, C, D, E, F, G, H, I, J, K]) Get() (*A, *B, *C, *D, *E, *F, *
 // an element for each entity at its place among them.
 type Table11[A, B, C, D, E, F, G, H, I, J, K any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -2835,15 +3398,23 @@ func (t Table11[A, B, C, D, E, F, G, H, I, J, K]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table11[A, B, C, D, E, F, G, H, I, J, K]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table11[A, B, C, D, E, F, G, H, I, J, K]) Get() ([]A, []B, []C, []D, []E, []F, []G, []H, []I, []J, []K) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.h, t.i, t.j, t.k
 }
 
-// columns11 is an archetype a Query11 matched and the columns of its components there.
+// columns11 is a table a Query11 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns11[A, B, C, D, E, F, G, H, I, J, K any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -2858,21 +3429,22 @@ type columns11[A, B, C, D, E, F, G, H, I, J, K any] struct {
 	k *typedColumn[K]
 }
 
-// newColumns11 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns11[A, B, C, D, E, F, G, H, I, J, K any](a *archetype, terms []term) columns11[A, B, C, D, E, F, G, H, I, J, K] {
-	c := columns11[A, B, C, D, E, F, G, H, I, J, K]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
-	c.h, _ = a.lookupColumn[H](terms[7].component)
-	c.i, _ = a.lookupColumn[I](terms[8].component)
-	c.j, _ = a.lookupColumn[J](terms[9].component)
-	c.k, _ = a.lookupColumn[K](terms[10].component)
+// newColumns11 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns11[A, B, C, D, E, F, G, H, I, J, K any](a *archetype, terms []term, pair component) columns11[A, B, C, D, E, F, G, H, I, J, K] {
+	c := columns11[A, B, C, D, E, F, G, H, I, J, K]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
+	c.h, _ = a.lookupColumn[H](terms[7].componentIn(pair))
+	c.i, _ = a.lookupColumn[I](terms[8].componentIn(pair))
+	c.j, _ = a.lookupColumn[J](terms[9].componentIn(pair))
+	c.k, _ = a.lookupColumn[K](terms[10].componentIn(pair))
 
 	return c
 }
@@ -2948,7 +3520,29 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) WithoutRelation[T any]() *
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Pair[T any](target Entity) *Query12[A, B, C, D, E, F, G, H, I, J, K, L] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Pairs[T any]() *Query12[A, B, C, D, E, F, G, H, I, J, K, L] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Len() int {
 	q.refresh()
 
@@ -2956,7 +3550,8 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Len() int {
 }
 
 // Get returns the components of the entity where the query matches it, all nil where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K, *L) {
 	q.refresh()
 
@@ -2992,9 +3587,11 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) All() iter.Seq[Row12[A, B,
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row12[A, B, C, D, E, F, G, H, I, J, K, L]{
 					entity: entity,
+					target: target,
 					a:      &c.a.items[row],
 					b:      &c.b.items[row],
 					c:      &c.c.items[row],
@@ -3018,7 +3615,8 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) All() iter.Seq[Row12[A, B,
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Tables() iter.Seq[Table12[A, B, C, D, E, F, G, H, I, J, K, L]] {
 	return func(yield func(Table12[A, B, C, D, E, F, G, H, I, J, K, L]) bool) {
 		q.refresh()
@@ -3033,6 +3631,7 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Tables() iter.Seq[Table12[
 
 			t := Table12[A, B, C, D, E, F, G, H, I, J, K, L]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 				a:        c.a.items,
 				b:        c.b.items,
 				c:        c.c.items,
@@ -3085,13 +3684,22 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns12[A, B, C, D, E, F, G, H, I, J, K, L](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns12[A, B, C, D, E, F, G, H, I, J, K, L](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns12[A, B, C, D, E, F, G, H, I, J, K, L](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row12 is an entity a Query12 ranges and its components.
 type Row12[A, B, C, D, E, F, G, H, I, J, K, L any] struct {
 	entity Entity
+	target Entity
 
 	a *A
 	b *B
@@ -3112,6 +3720,12 @@ func (r Row12[A, B, C, D, E, F, G, H, I, J, K, L]) Entity() Entity {
 	return r.entity
 }
 
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row12[A, B, C, D, E, F, G, H, I, J, K, L]) Target() Entity {
+	return r.target
+}
+
 // Get returns the components of the entity of the row, changed through their pointers until the
 // range ends.
 func (r Row12[A, B, C, D, E, F, G, H, I, J, K, L]) Get() (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K, *L) {
@@ -3122,6 +3736,7 @@ func (r Row12[A, B, C, D, E, F, G, H, I, J, K, L]) Get() (*A, *B, *C, *D, *E, *F
 // an element for each entity at its place among them.
 type Table12[A, B, C, D, E, F, G, H, I, J, K, L any] struct {
 	entities []Entity
+	target   Entity
 
 	a []A
 	b []B
@@ -3142,15 +3757,23 @@ func (t Table12[A, B, C, D, E, F, G, H, I, J, K, L]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table12[A, B, C, D, E, F, G, H, I, J, K, L]) Target() Entity {
+	return t.target
+}
+
 // Get returns the columns of the components of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table12[A, B, C, D, E, F, G, H, I, J, K, L]) Get() ([]A, []B, []C, []D, []E, []F, []G, []H, []I, []J, []K, []L) {
 	return t.a, t.b, t.c, t.d, t.e, t.f, t.g, t.h, t.i, t.j, t.k, t.l
 }
 
-// columns12 is an archetype a Query12 matched and the columns of its components there.
+// columns12 is a table a Query12 matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns12[A, B, C, D, E, F, G, H, I, J, K, L any] struct {
 	archetype *archetype
+	target    uint32
 
 	a *typedColumn[A]
 	b *typedColumn[B]
@@ -3166,22 +3789,23 @@ type columns12[A, B, C, D, E, F, G, H, I, J, K, L any] struct {
 	l *typedColumn[L]
 }
 
-// newColumns12 returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns12[A, B, C, D, E, F, G, H, I, J, K, L any](a *archetype, terms []term) columns12[A, B, C, D, E, F, G, H, I, J, K, L] {
-	c := columns12[A, B, C, D, E, F, G, H, I, J, K, L]{archetype: a}
-	c.a, _ = a.lookupColumn[A](terms[0].component)
-	c.b, _ = a.lookupColumn[B](terms[1].component)
-	c.c, _ = a.lookupColumn[C](terms[2].component)
-	c.d, _ = a.lookupColumn[D](terms[3].component)
-	c.e, _ = a.lookupColumn[E](terms[4].component)
-	c.f, _ = a.lookupColumn[F](terms[5].component)
-	c.g, _ = a.lookupColumn[G](terms[6].component)
-	c.h, _ = a.lookupColumn[H](terms[7].component)
-	c.i, _ = a.lookupColumn[I](terms[8].component)
-	c.j, _ = a.lookupColumn[J](terms[9].component)
-	c.k, _ = a.lookupColumn[K](terms[10].component)
-	c.l, _ = a.lookupColumn[L](terms[11].component)
+// newColumns12 returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns12[A, B, C, D, E, F, G, H, I, J, K, L any](a *archetype, terms []term, pair component) columns12[A, B, C, D, E, F, G, H, I, J, K, L] {
+	c := columns12[A, B, C, D, E, F, G, H, I, J, K, L]{archetype: a, target: pair.id.target()}
+	c.a, _ = a.lookupColumn[A](terms[0].componentIn(pair))
+	c.b, _ = a.lookupColumn[B](terms[1].componentIn(pair))
+	c.c, _ = a.lookupColumn[C](terms[2].componentIn(pair))
+	c.d, _ = a.lookupColumn[D](terms[3].componentIn(pair))
+	c.e, _ = a.lookupColumn[E](terms[4].componentIn(pair))
+	c.f, _ = a.lookupColumn[F](terms[5].componentIn(pair))
+	c.g, _ = a.lookupColumn[G](terms[6].componentIn(pair))
+	c.h, _ = a.lookupColumn[H](terms[7].componentIn(pair))
+	c.i, _ = a.lookupColumn[I](terms[8].componentIn(pair))
+	c.j, _ = a.lookupColumn[J](terms[9].componentIn(pair))
+	c.k, _ = a.lookupColumn[K](terms[10].componentIn(pair))
+	c.l, _ = a.lookupColumn[L](terms[11].componentIn(pair))
 
 	return c
 }

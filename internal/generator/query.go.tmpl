@@ -68,7 +68,29 @@ func (q *Query{{.N}}[{{.Types}}]) WithoutRelation[T any]() *Query{{.N}}[{{.Types
 	return q
 }
 
-// Len returns the number of entities the query matches.
+// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
+// ErrNoTerm where the query has no term of T left unbound.
+func (q *Query{{.N}}[{{.Types}}]) Pair[T any](target Entity) *Query{{.N}}[{{.Types}}] {
+	q.filter.bind(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Pairs makes the query read T from every pair of T, of any target, in place of the component T, in
+// its first term of T, and returns it. An archetype is then a table for each of its pairs, in the
+// order of their targets' slots, so an entity of two pairs is ranged twice, and Target of a row or
+// a table names the target. It panics with ErrNoTerm where the query has no term of T left unbound,
+// and with ErrTwoWildcards where Pairs was called on it before.
+func (q *Query{{.N}}[{{.Types}}]) Pairs[T any]() *Query{{.N}}[{{.Types}}] {
+	q.filter.bind(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// Len returns the number of entities the query matches, each once whatever pairs it holds.
 func (q *Query{{.N}}[{{.Types}}]) Len() int {
 	q.refresh()
 
@@ -76,7 +98,8 @@ func (q *Query{{.N}}[{{.Types}}]) Len() int {
 }
 
 // Get returns {{if eq .N "1"}}the component{{else}}the components{{end}} of the entity where the query matches it, {{if eq .N "1"}}nil{{else}}all nil{{end}} where it does
-// not or the handle is stale. A component is changed through its pointer as one World.Get returns.
+// not or the handle is stale; through Pairs, those of its first pair. A component is changed through
+// its pointer as one World.Get returns.
 func (q *Query{{.N}}[{{.Types}}]) Get(entity Entity) ({{range $i, $l := .Letters}}{{if $i}}, {{end}}*{{$l}}{{end}}) {
 	q.refresh()
 
@@ -103,9 +126,11 @@ func (q *Query{{.N}}[{{.Types}}]) All() iter.Seq[Row{{.N}}[{{.Types}}]] {
 		defer q.filter.world.unlock()
 
 		for _, c := range q.columns {
+			target := q.filter.world.entities.get(c.target)
 			for row, entity := range c.archetype.entities {
 				r := Row{{.N}}[{{.Types}}]{
 					entity: entity,
+					target: target,
 {{- range .Letters}}
 					{{lower .}}: &c.{{lower .}}.items[row],
 {{- end}}
@@ -120,7 +145,8 @@ func (q *Query{{.N}}[{{.Types}}]) All() iter.Seq[Row{{.N}}[{{.Types}}]] {
 }
 
 // Tables returns an iterator over the tables of the entities the query matches, one for each
-// archetype that holds any, in the order the world made them.
+// archetype that holds any, in the order the world made them; through Pairs, one for each of its
+// pairs.
 func (q *Query{{.N}}[{{.Types}}]) Tables() iter.Seq[Table{{.N}}[{{.Types}}]] {
 	return func(yield func(Table{{.N}}[{{.Types}}]) bool) {
 		q.refresh()
@@ -135,6 +161,7 @@ func (q *Query{{.N}}[{{.Types}}]) Tables() iter.Seq[Table{{.N}}[{{.Types}}]] {
 
 			t := Table{{.N}}[{{.Types}}]{
 				entities: c.archetype.entities,
+				target:   q.filter.world.entities.get(c.target),
 {{- range .Letters}}
 				{{lower .}}: c.{{lower .}}.items,
 {{- end}}
@@ -178,13 +205,22 @@ func (q *Query{{.N}}[{{.Types}}]) update() {
 	}
 
 	for _, a := range q.filter.refresh() {
-		q.columns = append(q.columns, newColumns{{.N}}[{{.Types}}](a, q.filter.included))
+		pairs := q.filter.pairs(a)
+		if len(pairs) == 0 {
+			q.columns = append(q.columns, newColumns{{.N}}[{{.Types}}](a, q.filter.included, component{}))
+			continue
+		}
+
+		for _, pair := range pairs {
+			q.columns = append(q.columns, newColumns{{.N}}[{{.Types}}](a, q.filter.included, pair))
+		}
 	}
 }
 
 // Row{{.N}} is an entity a Query{{.N}} ranges and its {{if eq .N "1"}}component{{else}}components{{end}}.
 type Row{{.N}}[{{.Constraints}}] struct {
 	entity Entity
+	target Entity
 {{range .Letters}}
 	{{lower .}} *{{.}}
 {{- end}}
@@ -193,6 +229,12 @@ type Row{{.N}}[{{.Constraints}}] struct {
 // Entity returns the entity of the row.
 func (r Row{{.N}}[{{.Types}}]) Entity() Entity {
 	return r.entity
+}
+
+// Target returns the target of the pair the row reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (r Row{{.N}}[{{.Types}}]) Target() Entity {
+	return r.target
 }
 
 // Get returns {{if eq .N "1"}}the component{{else}}the components{{end}} of the entity of the row, changed through {{if eq .N "1"}}its pointer{{else}}their pointers{{end}} until the
@@ -205,6 +247,7 @@ func (r Row{{.N}}[{{.Types}}]) Get() ({{range $i, $l := .Letters}}{{if $i}}, {{e
 // an element for each entity at its place among them.
 type Table{{.N}}[{{.Constraints}}] struct {
 	entities []Entity
+	target   Entity
 {{range .Letters}}
 	{{lower .}} []{{.}}
 {{- end}}
@@ -215,26 +258,35 @@ func (t Table{{.N}}[{{.Types}}]) Entities() []Entity {
 	return t.entities
 }
 
+// Target returns the target of the pairs the table reads through Pairs, the zero Entity for a query
+// without Pairs.
+func (t Table{{.N}}[{{.Types}}]) Target() Entity {
+	return t.target
+}
+
 // Get returns the {{if eq .N "1"}}column of the component{{else}}columns of the components{{end}} of the entities of the table, by their place in
 // Entities, changed in place until the range ends.
 func (t Table{{.N}}[{{.Types}}]) Get() ({{range $i, $l := .Letters}}{{if $i}}, {{end}}[]{{$l}}{{end}}) {
 	return {{range $i, $l := .Letters}}{{if $i}}, {{end}}t.{{lower $l}}{{end}}
 }
 
-// columns{{.N}} is an archetype a Query{{.N}} matched and the columns of its components there.
+// columns{{.N}} is a table a Query{{.N}} matched: an archetype, the columns of its components there,
+// and the index of the target of its pair, zero for none.
 type columns{{.N}}[{{.Constraints}}] struct {
 	archetype *archetype
+	target    uint32
 {{range .Letters}}
 	{{lower .}} *typedColumn[{{.}}]
 {{- end}}
 }
 
-// newColumns{{.N}} returns the columns of the archetype, which has the components of the terms, the
-// components of the query first.
-func newColumns{{.N}}[{{.Constraints}}](a *archetype, terms []term) columns{{.N}}[{{.Types}}] {
-	c := columns{{.N}}[{{.Types}}]{archetype: a}
+// newColumns{{.N}} returns the columns of the table of the pair of the archetype, which has the
+// components of the terms, the components of the query first; the pair is the zero component for a
+// query without Pairs.
+func newColumns{{.N}}[{{.Constraints}}](a *archetype, terms []term, pair component) columns{{.N}}[{{.Types}}] {
+	c := columns{{.N}}[{{.Types}}]{archetype: a, target: pair.id.target()}
 {{- range $i, $letter := .Letters}}
-	c.{{lower $letter}}, _ = a.lookupColumn[{{$letter}}](terms[{{$i}}].component)
+	c.{{lower $letter}}, _ = a.lookupColumn[{{$letter}}](terms[{{$i}}].componentIn(pair))
 {{- end}}
 
 	return c

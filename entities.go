@@ -55,6 +55,11 @@ func (e *entities) delete(entity Entity) {
 	e.free = entity.index()
 }
 
+// get returns the entity in the slot of the index, alive, the zero Entity for a reserved one.
+func (e *entities) get(index uint32) Entity {
+	return e.slots[index]
+}
+
 // contains reports whether the entity is alive. A slot deleted holds the index of another slot,
 // never its own, so no handle of it equals what it holds, whatever its generation.
 func (e *entities) contains(entity Entity) bool {
