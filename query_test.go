@@ -152,13 +152,13 @@ func TestQuery1_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery1[componentA](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery1[componentA](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -219,7 +219,7 @@ func TestQuery1_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery1[componentA](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -623,13 +623,13 @@ func TestQuery2_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery2[componentA, componentB](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery2[componentA, componentB](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -690,13 +690,13 @@ func TestQuery2_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Pairs[componentB]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentB")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery2[componentA, componentB](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -1115,13 +1115,13 @@ func TestQuery3_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -1182,13 +1182,13 @@ func TestQuery3_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Pairs[componentC]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentC")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -1622,13 +1622,13 @@ func TestQuery4_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -1689,13 +1689,13 @@ func TestQuery4_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Pairs[componentD]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentD")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -2144,13 +2144,13 @@ func TestQuery5_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -2211,13 +2211,13 @@ func TestQuery5_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Pairs[componentE]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentE")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -2681,13 +2681,13 @@ func TestQuery6_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -2748,13 +2748,13 @@ func TestQuery6_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Pairs[componentF]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentF")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -3233,13 +3233,13 @@ func TestQuery7_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -3300,13 +3300,13 @@ func TestQuery7_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Pairs[componentG]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentG")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -3800,13 +3800,13 @@ func TestQuery8_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -3867,13 +3867,13 @@ func TestQuery8_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Pairs[componentH]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentH")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -4382,13 +4382,13 @@ func TestQuery9_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -4449,13 +4449,13 @@ func TestQuery9_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Pairs[componentI]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentI")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -4979,13 +4979,13 @@ func TestQuery10_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -5046,13 +5046,13 @@ func TestQuery10_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Pairs[componentJ]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentJ")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -5591,13 +5591,13 @@ func TestQuery11_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -5658,13 +5658,13 @@ func TestQuery11_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Pairs[componentK]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentK")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 
@@ -6218,13 +6218,13 @@ func TestQuery12_Pair(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[marked](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](w.New()).Pair[componentA](w.New())
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
 
@@ -6285,13 +6285,13 @@ func TestQuery12_Pairs(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Pairs[componentL]()
-		}, ecs.ErrTwoWildcards)
+		}, "ecs: second wildcard of a query: ecs_test.componentL")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
 		w := ecs.NewWorld()
 		assert.PanicsWith(t, func() {
 			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[marked]()
-		}, ecs.ErrNoTerm)
+		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
 

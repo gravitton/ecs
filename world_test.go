@@ -2,6 +2,7 @@ package ecs_test
 
 import (
 	"fmt"
+	"reflect"
 	"testing"
 
 	"github.com/gravitton/assert"
@@ -9,6 +10,8 @@ import (
 )
 
 const generations = 1 << 16
+
+var _ ecs.Visitor = (*capture)(nil)
 
 func TestNewWorld(t *testing.T) {
 	t.Run("returns a world of no entity", func(t *testing.T) {
@@ -1215,6 +1218,115 @@ func TestWorld_Len(t *testing.T) {
 	})
 }
 
+func TestWorld_Snapshot(t *testing.T) {
+	t.Run("restores the entities, their components and pairs, and the entity New makes next", func(t *testing.T) {
+		w, _ := fleet()
+		twin, _ := fleet()
+		taken := captureOf(w)
+		ship, rock := w.New(), w.New()
+		w.Set(ship, position{X: 9})
+		w.Delete(rock)
+		w.Set(w.New(), velocity{X: 3})
+
+		assert.True(t, restore(w, taken))
+		assert.Equal(t, captureOf(w).values, captureOf(twin).values)
+		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[position](w)), entitiesOfQuery1(ecs.NewQuery1[position](twin)))
+		assert.Equal(t, w.New(), twin.New())
+	})
+	t.Run("passes the same values for worlds of the same entities, whatever archetypes they made", func(t *testing.T) {
+		w, entities := fleet()
+		twin, _ := fleet()
+		w.Set(entities[0], marked{})
+		w.Remove[marked](entities[0])
+
+		assert.Equal(t, captureOf(w).values, captureOf(twin).values)
+	})
+	t.Run("passes other values for worlds of other values", func(t *testing.T) {
+		w, entities := fleet()
+		twin, _ := fleet()
+		w.Set(entities[0], position{X: 9})
+
+		assert.NotEqual(t, captureOf(w).values, captureOf(twin).values)
+	})
+	t.Run("passes none of the component types and what they hold", func(t *testing.T) {
+		w, _ := fleet()
+		twin, _ := fleet()
+		w.Set(w.Component[position](), description{Name: "position"})
+		w.Component[marked]()
+
+		assert.Equal(t, captureOf(w).values, captureOf(twin).values)
+	})
+	t.Run("empties the archetypes the capture holds no entity of", func(t *testing.T) {
+		w, entities := fleet()
+		taken := captureOf(w)
+		w.Set(entities[0], marked{})
+		w.Add[marked](w.New())
+
+		assert.True(t, restore(w, taken))
+		assert.Equal(t, ecs.NewQuery1[marked](w).Len(), 0)
+		assert.Equal(t, ecs.NewQuery1[position](w).Len(), 2)
+	})
+	t.Run("keeps the component types and what they hold, those made since among them", func(t *testing.T) {
+		w, _ := fleet()
+		taken := captureOf(w)
+		w.Set(w.Component[position](), description{Name: "position"})
+		kind := w.Component[marked]()
+
+		assert.True(t, restore(w, taken))
+		assert.Equal(t, *w.Get[description](w.Component[position]()), description{Name: "position"})
+		assert.True(t, w.Contains(kind))
+	})
+	t.Run("makes the entities it made before, however many types were made since", func(t *testing.T) {
+		w := ecs.NewWorld()
+		taken := captureOf(w)
+		w.Set(w.New(), marked{})
+		made := w.New()
+
+		assert.True(t, restore(w, taken))
+		w.Set(w.New(), marked{})
+		assert.Equal(t, w.New(), made)
+	})
+	t.Run("ranges again the query of a pair whose target a restore brings back", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Add[marked](fan)
+		w.AddPair[likes](fan, idol)
+		q := ecs.NewQuery1[marked](w).WithPair[likes](idol)
+		taken := captureOf(w)
+		w.Delete(idol)
+		ended := q.Len()
+
+		assert.True(t, restore(w, taken))
+		assert.Equal(t, ended, 0)
+		assert.Equal(t, entitiesOfQuery1(q), []ecs.Entity{fan})
+	})
+	t.Run("ranges the query of a pair as before after a capture", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Add[marked](fan)
+		w.AddPair[likes](fan, idol)
+		q := ecs.NewQuery1[marked](w).WithPair[likes](idol)
+		q.Len()
+		captureOf(w)
+
+		assert.Equal(t, entitiesOfQuery1(q), []ecs.Entity{fan})
+	})
+	t.Run("passes no more values past an archetype the world never made", func(t *testing.T) {
+		w, _ := fleet()
+
+		assert.False(t, restore(ecs.NewWorld(), captureOf(w)))
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w, _ := fleet()
+		taken := captureOf(w)
+		assert.Allocates(t, func() {
+			taken.rewind()
+			w.Snapshot(taken)
+			wholeSink = taken.isWhole()
+		}, 0)
+	})
+}
+
 func FuzzWorld(f *testing.F) {
 	f.Add([]byte{0, 0, 2, 0, 6, 0, 0, 1, 2, 1, 3, 0, 1, 0, 4, 1, 7, 1, 5, 1, 8, 0})
 	f.Add([]byte{0, 0, 0, 0, 0, 0, 8, 0, 2, 1, 2, 2, 1, 1, 0, 0, 6, 2, 3, 0, 8, 1})
@@ -1350,6 +1462,23 @@ func ExampleWorld_Component() {
 	// Output: position true 1 1v0
 }
 
+func ExampleWorld_Snapshot() {
+	w := ecs.NewWorld()
+	ship := w.New()
+	w.Set(ship, position{X: 1})
+
+	var taken capture
+	w.Snapshot(&taken)
+	w.Set(ship, position{X: 9})
+	w.Delete(w.New())
+
+	taken.rewind()
+	w.Snapshot(&taken)
+
+	fmt.Println(*w.Get[position](ship), w.Len(), taken.isWhole())
+	// Output: {1 0} 1 true
+}
+
 // assertModel asserts that the world holds what the model reckons it does.
 func assertModel(t *testing.T, w *ecs.World, m *model) {
 	t.Helper()
@@ -1378,13 +1507,102 @@ func assertModel(t *testing.T, w *ecs.World, m *model) {
 	}
 }
 
-// containedOf returns how many of the entities the world contains.
 // nextComponent returns the entity the world gives the next component type it makes, which tells
 // how many it made before.
 func nextComponent(w *ecs.World) ecs.Entity {
 	return w.Component[probe]()
 }
 
+// fleet returns a world of two entities with positions, the second with a velocity too, and them.
+func fleet() (*ecs.World, []ecs.Entity) {
+	w := ecs.NewWorld()
+	entities := []ecs.Entity{w.New(), w.New()}
+	w.Set(entities[0], position{X: 1})
+	w.Set(entities[1], position{X: 2})
+	w.Set(entities[1], velocity{Y: 1})
+
+	return w, entities
+}
+
+// capture is a visitor that records a copy of every value it is given, or, rewound, puts the
+// values back in the order recorded, a slice in the memory it has where it has room.
+type capture struct {
+	// values is the copies recorded, a slice in memory of its own.
+	values []any
+	// restoring reports whether the capture was rewound, to put the values back.
+	restoring bool
+	// next is the index of the value to put back next.
+	next int
+	// failed reports whether a restore was given a value of another type than recorded next.
+	failed bool
+}
+
+func (c *capture) Visit(pointer any) {
+	target := reflect.ValueOf(pointer).Elem()
+	if !c.restoring {
+		c.values = append(c.values, copyOf(target))
+		return
+	}
+
+	if c.failed || c.next == len(c.values) || reflect.TypeOf(c.values[c.next]) != target.Type() {
+		c.failed = true
+		return
+	}
+
+	recorded := reflect.ValueOf(c.values[c.next])
+	c.next++
+	if target.Kind() != reflect.Slice {
+		target.Set(recorded)
+		return
+	}
+
+	if recorded.Len() > target.Cap() {
+		target.Set(reflect.MakeSlice(target.Type(), recorded.Len(), recorded.Len()))
+	}
+	target.SetLen(recorded.Len())
+	reflect.Copy(target, recorded)
+}
+
+// rewind makes the capture put back what it recorded, from the first value.
+func (c *capture) rewind() {
+	c.restoring, c.next, c.failed = true, 0, false
+}
+
+// isWhole reports whether a restore put back every value recorded, and no other.
+func (c *capture) isWhole() bool {
+	return !c.failed && c.next == len(c.values)
+}
+
+// copyOf returns a copy of the value, a slice in memory of its own.
+func copyOf(value reflect.Value) any {
+	if value.Kind() != reflect.Slice {
+		return value.Interface()
+	}
+
+	copied := reflect.MakeSlice(value.Type(), value.Len(), value.Len())
+	reflect.Copy(copied, value)
+
+	return copied.Interface()
+}
+
+// captureOf returns a capture of the state of the world.
+func captureOf(w *ecs.World) *capture {
+	taken := &capture{}
+	w.Snapshot(taken)
+
+	return taken
+}
+
+// restore puts the state of the capture back into the world, and reports whether the world took it
+// whole.
+func restore(w *ecs.World, taken *capture) bool {
+	taken.rewind()
+	w.Snapshot(taken)
+
+	return taken.isWhole()
+}
+
+// containedOf returns how many of the entities the world contains.
 func containedOf(w *ecs.World, entities []ecs.Entity) int {
 	count := 0
 	for _, entity := range entities {
@@ -1600,8 +1818,9 @@ func anchored() (*ecs.World, *model) {
 	return w, m
 }
 
-// positionSink and owesSink keep the results of the runs measured.
+// positionSink, owesSink and wholeSink keep the results of the runs measured.
 var (
 	positionSink *position
 	owesSink     *owes
+	wholeSink    bool
 )

@@ -98,3 +98,11 @@ func (e *entities) contains(entity Entity) bool {
 
 	return index >= componentFloor && entity == Entity{}.at(index) && componentTop-index < e.components
 }
+
+// snapshot passes the slots, the slot deleted last and the number of entities alive to the
+// visitor; the component types are none of them.
+func (e *entities) snapshot(visitor Visitor) {
+	visitor.Visit(&e.slots)
+	visitor.Visit(&e.free)
+	visitor.Visit(&e.alive)
+}

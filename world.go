@@ -21,13 +21,15 @@ type World struct {
 	// locks is the number of ranges of queries open, nested in each other.
 	locks int
 
-	// epoch counts the targets of pairs ended, each of which ends the pairs a query includes, so
-	// a query that includes one refreshes after it.
+	// epoch counts the targets of pairs ended and the snapshots passed, either of which ends the
+	// pairs a query includes or brings them back, so a query that includes one refreshes after it.
 	epoch int
 
-	// ended is the indices of the targets a batch deleted, their pairs taken off after it, reused
-	// from one batch to the next.
-	ended []uint32
+	// scratch is memory reused from one call to the next, holding nothing between them: the
+	// indices of the targets a batch deleted, their pairs taken off after it.
+	scratch struct {
+		ended []uint32
+	}
 }
 
 // NewWorld returns a world of no entity.
@@ -279,6 +281,20 @@ func (w *World) Len() int {
 	return w.entities.len()
 }
 
+// Snapshot passes the state of the world to the visitor: its entities and their components,
+// archetype by archetype in the order the world made them, those of no entity left out, so worlds
+// of the same entities pass the same values whatever archetypes either made. The component types
+// and the components they hold are no state of it: a restore keeps them as they are, those made
+// since the capture among them, and empties every archetype the capture holds no entity of. It is
+// called between the ranges of queries. A capture is restored into the world it was taken from:
+// one of another world leaves this one in no state to rely on, and where it names an archetype this
+// world never made, the world passes the visitor no more values.
+func (w *World) Snapshot(visitor Visitor) {
+	w.epoch++
+	w.entities.snapshot(visitor)
+	w.archetypes.snapshot(visitor, &w.locations)
+}
+
 // new appends an entity new to the world, in the slot of the entity deleted last
 // where there is one, to the archetype with the zero element of every component, records its
 // location there, and returns it and its row.
@@ -332,17 +348,17 @@ func (w *World) deleteBatch(batch Batch) {
 		for _, entity := range a.entities {
 			w.entities.delete(entity)
 			if len(w.archetypes.related(entity.index())) > 0 {
-				w.ended = append(w.ended, entity.index())
+				w.scratch.ended = append(w.scratch.ended, entity.index())
 			}
 		}
 		a.clear()
 	}
 
-	for _, target := range w.ended {
+	for _, target := range w.scratch.ended {
 		w.unrelate(target)
 	}
 
-	w.ended = w.ended[:0]
+	w.scratch.ended = w.scratch.ended[:0]
 }
 
 // unrelate takes every pair of the target, by its index, off the entities that hold one, the
@@ -506,4 +522,14 @@ func (w *World) unlock() {
 // isLocked reports whether a query is ranged, every command queued until it ends.
 func (w *World) isLocked() bool {
 	return w.locks > 0
+}
+
+// Visitor is what a world passes its state to, value by value in a fixed order: a stream that
+// hashes the values, captures them, or restores a capture into them.
+type Visitor interface {
+	// Visit is given a pointer to a value of the state, plain data or a slice of plain data:
+	// booleans, numbers, and arrays and structs of them, with no pointer, slice, string, map,
+	// interface, channel or function within. A restore puts the value back before Visit returns,
+	// a slice with its length.
+	Visit(pointer any)
 }

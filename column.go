@@ -14,6 +14,8 @@ type column interface {
 	remove(row archetypeRow)
 	// clear takes every element out.
 	clear()
+	// snapshot passes the elements to the visitor.
+	snapshot(visitor Visitor)
 }
 
 // columnsOf returns an empty column of each of the components, in their order.
@@ -76,4 +78,8 @@ func (c *typedColumn[T]) remove(row archetypeRow) {
 func (c *typedColumn[T]) clear() {
 	clear(c.items)
 	c.items = c.items[:0]
+}
+
+func (c *typedColumn[T]) snapshot(visitor Visitor) {
+	visitor.Visit(&c.items)
 }

@@ -141,7 +141,6 @@ func (a *archetype) pairs(relation id) []component {
 	return a.components[first:end]
 }
 
-// get returns the element of the component of the entity at the row, nil where the archetype
 // holdsComponents reports whether the entities of the archetype are component types, which share an
 // archetype with no other entity.
 func (a *archetype) holdsComponents() bool {
@@ -194,4 +193,13 @@ func (a *archetype) search(id id) (int, bool) {
 	}
 
 	return len(a.components), false
+}
+
+// get returns the element of the component of the entity at the row, nil where the archetype
+// snapshot passes the entities of the archetype and the elements of every column to the visitor.
+func (a *archetype) snapshot(visitor Visitor) {
+	visitor.Visit(&a.entities)
+	for _, c := range a.columns {
+		c.snapshot(visitor)
+	}
 }

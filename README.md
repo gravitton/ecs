@@ -29,6 +29,7 @@ An entity component system
 - **Mappers** – an entity made, given or parted from several components in one move.
 - **Batches** – many entities changed or deleted at once, the rows of a table moved together.
 - **Deferred changes** – a change asked while a query is ranged is made when the range ends.
+- **Snapshots** – entities and components passed in a fixed order to be hashed, captured or restored.
 - **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
 - **Components of any type** – no registration and no limit, each type an entity of the world itself.
 
@@ -246,6 +247,13 @@ for row := range movers.All() {
 }
 // deleted as the range ends
 ```
+
+### Snapshots
+
+`World.Snapshot` passes the entities and their components, value by value in a fixed order, to a
+`Visitor`, which hashes them, captures them, or restores a capture into the world. The component
+types are the program's, not the simulation's: a restore keeps them, and the world passes none of
+them.
 
 Full reference: [pkg.go.dev][link-go-dev-reference].
 

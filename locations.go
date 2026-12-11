@@ -30,6 +30,13 @@ func (l *locations) set(index uint32, at location) {
 	}
 }
 
+// relocate records where every entity of the archetype lies, each at its row.
+func (l *locations) relocate(a *archetype) {
+	for row, entity := range a.entities {
+		l.set(entity.index(), location{archetype: a.id, row: archetypeRow(row)})
+	}
+}
+
 // grown returns the location at the position of the list, the list grown to hold it.
 func (l *locations) grown(list *[]location, position int) *location {
 	if missing := position + 1 - len(*list); missing > 0 {

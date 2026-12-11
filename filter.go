@@ -27,7 +27,8 @@ const (
 // filter is the archetypes a query matches: those with every component it includes and none it
 // excludes, listed as the world makes them. A type or a pair the world was never given is looked
 // for again each time: no archetype made before it was given can hold it, so the archetypes already
-// examined stay as they were listed. Once the target of a pair it includes ends, it lists none.
+// examined stay as they were listed. Once the target of a pair it includes ends, it lists none,
+// until a restore brings the target back.
 //
 // A query reads an archetype through its tables: one, or one for each pair of the relation of its
 // wildcard, a term of its own bound to the pairs of any target.
@@ -54,8 +55,10 @@ type filter struct {
 	tables int
 
 	// targeted reports whether the filter includes the pair of a target, which only the end of a
-	// target changes.
+	// target or a restore changes.
 	targeted bool
+	// ended reports whether the target of a pair the filter includes had ended at the last expire.
+	ended bool
 	// epoch is the epoch of the world at the last expire.
 	epoch int
 }
@@ -123,26 +126,34 @@ func (f *filter) refresh() []*archetype {
 }
 
 // isCurrent reports whether the world made no archetype since the last refresh, nor, for a filter
-// that includes the pair of a target, ended a target, so the archetypes listed are still those the
-// filter matches.
+// that includes the pair of a target, ended a target or passed a snapshot, so the archetypes listed
+// are still those the filter matches.
 func (f *filter) isCurrent() bool {
 	return len(f.index) == len(f.world.archetypes.list) && (!f.targeted || f.epoch == f.world.epoch)
 }
 
-// expire forgets the archetypes listed once the target of a pair the filter includes has ended, and
-// reports whether it did. A target never comes back, so the archetypes examined again are listed
-// none, and the filter forgets nothing more.
+// expire forgets the archetypes examined once the target of a pair the filter includes has ended
+// since the last refresh, or come back since, as a restore brings it, and reports whether it did,
+// so they are examined again: none listed while the target has ended, those matched once it is
+// back.
 func (f *filter) expire() bool {
 	f.epoch = f.world.epoch
 
-	if len(f.list) == 0 {
+	ended := f.isEnded()
+	if ended == f.ended {
 		return false
 	}
 
+	f.ended = ended
+	f.clear()
+
+	return true
+}
+
+// isEnded reports whether the target of a pair the filter includes has ended.
+func (f *filter) isEnded() bool {
 	for _, t := range f.included {
 		if t.isExpired(f.world) {
-			f.clear()
-
 			return true
 		}
 	}
