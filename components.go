@@ -35,11 +35,11 @@ func (c *components) add[T any](world *World, entity Entity) component {
 	return created
 }
 
-// component is what a world keeps of a component type: the entity the type is, how its columns
-// are made, and its mapping.
+// component is what a world keeps of a component type: its id, how its columns are made, and its
+// mapping.
 type component struct {
-	// entity is the entity of the world the type is.
-	entity Entity
+	// id is the id of the component, that of the entity of the world the type is.
+	id id
 	// newColumn returns an empty column of the type.
 	newColumn func() column
 	// mapping is the mapping of the type alone, where it takes the entities of each archetype.
@@ -49,7 +49,7 @@ type component struct {
 // newComponent returns the component of type T, the entity of the world it is.
 func newComponent[T any](world *World, entity Entity) component {
 	created := component{
-		entity: entity,
+		id: entity.id,
 		newColumn: func() column {
 			return &typedColumn[T]{}
 		},
@@ -60,8 +60,8 @@ func newComponent[T any](world *World, entity Entity) component {
 	return created
 }
 
-// compare returns the order of the component and the other by their entities: negative before it,
+// compare returns the order of the component and the other by their ids: negative before it,
 // zero for the same, positive after it.
 func (c component) compare(other component) int {
-	return cmp.Compare(c.entity.id, other.entity.id)
+	return cmp.Compare(c.id, other.id)
 }

@@ -18,7 +18,7 @@ const (
 // when a stale handle names the entity in it again. An entity is plain data, so a handle is kept in
 // the state of a simulation. The zero Entity is no entity.
 type Entity struct {
-	id uint64
+	id id
 }
 
 // index returns the slot of the entity in a world.
@@ -38,7 +38,7 @@ func (e Entity) next() Entity {
 
 // at returns the entity of the same generation with the index.
 func (e Entity) at(index uint32) Entity {
-	return Entity{id: e.id&^indexMask | uint64(index)}
+	return Entity{id: e.id&^indexMask | id(index)}
 }
 
 // IsZero reports whether the entity is the zero Entity, no entity.

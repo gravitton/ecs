@@ -7,7 +7,7 @@ package ecs
 type archetype struct {
 	// id is the id of the archetype, its place among the archetypes of its world.
 	id archetypeID
-	// components is the type of the archetype: its components, ordered by their entities.
+	// components is the type of the archetype: its components, ordered by their ids.
 	components []component
 
 	// entities is the entities of the archetype, by their row.
@@ -54,10 +54,10 @@ func (a *archetype) appendRow(entity Entity, from *archetype, row archetypeRow) 
 
 	at := 0
 	for i, c := range a.components {
-		for at < len(from.components) && from.components[at].entity.id < c.entity.id {
+		for at < len(from.components) && from.components[at].id < c.id {
 			at++
 		}
-		if at < len(from.components) && from.components[at].entity == c.entity {
+		if at < len(from.components) && from.components[at].id == c.id {
 			a.columns[i].appendRow(from.columns[at], row)
 		} else {
 			a.columns[i].extend(1)
@@ -76,10 +76,10 @@ func (a *archetype) appendArchetype(from *archetype) archetypeRow {
 
 	at := 0
 	for i, c := range a.components {
-		for at < len(from.components) && from.components[at].entity.id < c.entity.id {
+		for at < len(from.components) && from.components[at].id < c.id {
 			at++
 		}
-		if at < len(from.components) && from.components[at].entity == c.entity {
+		if at < len(from.components) && from.components[at].id == c.id {
 			a.columns[i].appendColumn(from.columns[at])
 		} else {
 			a.columns[i].extend(len(from.entities))
@@ -158,13 +158,13 @@ func (a *archetype) lookupColumn[T any](c component) (*typedColumn[T], bool) {
 	return a.columns[col].(*typedColumn[T]), true
 }
 
-// search returns the column of the component in the archetype, found among its components,
-// which are ordered by the ids of their entities as the columns are, and false where the archetype
-// has none, the column it would take then.
+// search returns the column of the component in the archetype, found among its components, which
+// are ordered by their ids as the columns are, and false where the archetype has none, the column
+// it would take then.
 func (a *archetype) search(c component) (int, bool) {
 	for i, other := range a.components {
-		if other.entity.id >= c.entity.id {
-			return i, other.entity == c.entity
+		if other.id >= c.id {
+			return i, other.id == c.id
 		}
 	}
 

@@ -11,8 +11,7 @@ import (
 type archetypes struct {
 	// list is the archetypes, by their id.
 	list []*archetype
-	// index is each archetype by its type: the ids of the entities of its components, one after
-	// another.
+	// index is each archetype by its type: the ids of its components, one after another.
 	index map[string]*archetype
 
 	// scratch is memory reused from one lookup to the next, holding nothing between them: the key
@@ -58,7 +57,7 @@ func (a *archetypes) without(from *archetype, components []component) *archetype
 	return a.register(a.scratch.components)
 }
 
-// register returns the archetype of the components, ordered by their entities, made the first
+// register returns the archetype of the components, ordered by their ids, made the first
 // time. The components are read and never kept: an archetype new to the world gets a copy of them.
 func (a *archetypes) register(components []component) *archetype {
 	key := a.keyOf(components)
@@ -78,12 +77,12 @@ func (a *archetypes) register(components []component) *archetype {
 	return created
 }
 
-// keyOf returns the key of the type of the components in the index: the ids of their entities, one
+// keyOf returns the key of the type of the components in the index: the ids of the components, one
 // after another, written into scratch memory the next key reuses.
 func (a *archetypes) keyOf(components []component) []byte {
 	a.scratch.key = a.scratch.key[:0]
 	for _, c := range components {
-		a.scratch.key = binary.LittleEndian.AppendUint64(a.scratch.key, c.entity.id)
+		a.scratch.key = binary.LittleEndian.AppendUint64(a.scratch.key, uint64(c.id))
 	}
 
 	return a.scratch.key
