@@ -30,16 +30,20 @@ func newMapping(world *World, components ...component) mapping {
 }
 
 // new returns an entity made with the components at their zero value in one move, and its
-// archetype and its row there. It panics with ErrLocked while a query is ranged.
+// archetype and its row there.
 func (m *mapping) new() (Entity, *archetype, archetypeRow) {
-	if m.world.isLocked() {
-		panic(ErrLocked)
-	}
-
 	to := m.with(m.world.archetypes.empty())
-	entity, row := m.world.appendToArchetype(to)
+	entity, row := m.world.new(to)
 
 	return entity, to, row
+}
+
+// newBatch makes the number of entities with the components at their zero value, and returns their
+// archetype and the row of the first there.
+func (m *mapping) newBatch(count int) (*archetype, archetypeRow) {
+	to := m.with(m.world.archetypes.empty())
+
+	return to, m.world.newBatch(to, count)
 }
 
 // add gives the entity, alive, the components it lacks at their zero value in one move, and
@@ -51,6 +55,15 @@ func (m *mapping) add(entity Entity) (*archetype, archetypeRow) {
 	return to, m.world.move(entity, from, to, row)
 }
 
+// addAll gives every entity of the archetype, which holds any, the components they lack at their
+// zero value, all in one move, and returns their archetype and the row of the first there: the
+// archetype itself and its first row where they have them all.
+func (m *mapping) addAll(from *archetype) (*archetype, archetypeRow) {
+	to := m.with(from)
+
+	return to, m.world.moveAll(from, to)
+}
+
 // remove takes the components the entity, alive, has off it in one move.
 func (m *mapping) remove(entity Entity) {
 	from, row := m.world.locate(entity)
@@ -58,39 +71,22 @@ func (m *mapping) remove(entity Entity) {
 	m.world.move(entity, from, m.without(from), row)
 }
 
-// newBatch makes the number of entities with the components at their zero value, and returns their
-// archetype and the row of the first there. It panics with ErrLocked while a query is ranged.
-func (m *mapping) newBatch(count int) (*archetype, archetypeRow) {
-	if m.world.isLocked() {
-		panic(ErrLocked)
-	}
-
-	to := m.with(m.world.archetypes.empty())
-
-	return to, m.world.appendBatchToArchetype(to, count)
-}
-
-// addAll gives every entity of the archetype, which holds any, the components they lack at their
-// zero value, all in one move, and returns their archetype and the row of the first there: the
-// archetype itself and its first row where they have them all.
-func (m *mapping) addAll(from *archetype) (*archetype, archetypeRow) {
-	to := m.with(from)
-	if to == from {
-		return from, 0
-	}
-
-	return to, m.world.moveAll(from, to)
-}
-
 // removeAll takes the components off every entity of the archetype, which holds any, all in one
 // move.
 func (m *mapping) removeAll(from *archetype) {
-	to := m.without(from)
-	if to == from {
-		return
-	}
+	m.world.moveAll(from, m.without(from))
+}
 
-	m.world.moveAll(from, to)
+// removeBatch takes the components off every entity of the batch, the entities of an archetype
+// moved at once.
+func (m *mapping) removeBatch(batch Batch) {
+	for _, from := range batch.archetypes(m.world) {
+		if len(from.entities) == 0 {
+			continue
+		}
+
+		m.removeAll(from)
+	}
 }
 
 // with returns the archetype of the components of the archetype and the components, found the

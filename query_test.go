@@ -155,6 +155,22 @@ func TestQuery1_All(t *testing.T) {
 		}
 		assert.Equal(t, w.Get[componentA](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf1()
+		m := ecs.NewMapper1[componentA](w)
+		q := ecs.NewQuery1[componentA](w)
+		for row := range q.All() {
+			a := row.Get()
+			for range 64 {
+				m.New(componentA{})
+			}
+			a.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf1()
 		count := 0
@@ -252,14 +268,13 @@ func TestQuery1_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf1()
 		for range ecs.NewQuery1[componentA](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -457,6 +472,24 @@ func TestQuery2_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentA](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentB](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf2()
+		m := ecs.NewMapper2[componentA, componentB](w)
+		q := ecs.NewQuery2[componentA, componentB](w)
+		for row := range q.All() {
+			a, b := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{})
+			}
+			a.Value = 10
+			b.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf2()
 		count := 0
@@ -559,14 +592,13 @@ func TestQuery2_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf2()
 		for range ecs.NewQuery2[componentA, componentB](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -772,6 +804,26 @@ func TestQuery3_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentB](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentC](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf3()
+		m := ecs.NewMapper3[componentA, componentB, componentC](w)
+		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		for row := range q.All() {
+			a, b, c := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf3()
 		count := 0
@@ -879,14 +931,13 @@ func TestQuery3_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf3()
 		for range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -1100,6 +1151,28 @@ func TestQuery4_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentC](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentD](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf4()
+		m := ecs.NewMapper4[componentA, componentB, componentC, componentD](w)
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		for row := range q.All() {
+			a, b, c, d := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf4()
 		count := 0
@@ -1212,14 +1285,13 @@ func TestQuery4_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf4()
 		for range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -1441,6 +1513,30 @@ func TestQuery5_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentD](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentE](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf5()
+		m := ecs.NewMapper5[componentA, componentB, componentC, componentD, componentE](w)
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		for row := range q.All() {
+			a, b, c, d, e := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf5()
 		count := 0
@@ -1558,14 +1654,13 @@ func TestQuery5_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf5()
 		for range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -1795,6 +1890,32 @@ func TestQuery6_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentE](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentF](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf6()
+		m := ecs.NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		for row := range q.All() {
+			a, b, c, d, e, f := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf6()
 		count := 0
@@ -1917,14 +2038,13 @@ func TestQuery6_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf6()
 		for range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -2162,6 +2282,34 @@ func TestQuery7_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentF](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentG](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf7()
+		m := ecs.NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf7()
 		count := 0
@@ -2289,14 +2437,13 @@ func TestQuery7_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf7()
 		for range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -2542,6 +2689,36 @@ func TestQuery8_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentG](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentH](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf8()
+		m := ecs.NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g, h := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			h.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentH](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf8()
 		count := 0
@@ -2674,14 +2851,13 @@ func TestQuery8_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf8()
 		for range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -2935,6 +3111,38 @@ func TestQuery9_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentH](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentI](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf9()
+		m := ecs.NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g, h, i := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			h.Value = 10
+			i.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentH](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentI](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf9()
 		count := 0
@@ -3072,14 +3280,13 @@ func TestQuery9_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf9()
 		for range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -3341,6 +3548,40 @@ func TestQuery10_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentI](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentJ](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf10()
+		m := ecs.NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g, h, i, j := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			h.Value = 10
+			i.Value = 10
+			j.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentH](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentI](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentJ](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf10()
 		count := 0
@@ -3483,14 +3724,13 @@ func TestQuery10_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf10()
 		for range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -3760,6 +4000,42 @@ func TestQuery11_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentJ](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentK](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf11()
+		m := ecs.NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g, h, i, j, k := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			h.Value = 10
+			i.Value = 10
+			j.Value = 10
+			k.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentH](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentI](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentJ](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentK](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf11()
 		count := 0
@@ -3907,14 +4183,13 @@ func TestQuery11_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf11()
 		for range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})
@@ -4192,6 +4467,44 @@ func TestQuery12_All(t *testing.T) {
 		assert.Equal(t, w.Get[componentK](entities[0]).Value, 11)
 		assert.Equal(t, w.Get[componentL](entities[0]).Value, 11)
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf12()
+		m := ecs.NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		for row := range q.All() {
+			a, b, c, d, e, f, g, h, i, j, k, l := row.Get()
+			for range 64 {
+				m.New(componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{}, componentL{})
+			}
+			a.Value = 10
+			b.Value = 10
+			c.Value = 10
+			d.Value = 10
+			e.Value = 10
+			f.Value = 10
+			g.Value = 10
+			h.Value = 10
+			i.Value = 10
+			j.Value = 10
+			k.Value = 10
+			l.Value = 10
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+		assert.Equal(t, w.Get[componentA](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentB](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentC](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentD](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentE](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentF](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentG](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentH](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentI](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentJ](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentK](entities[0]).Value, 10)
+		assert.Equal(t, w.Get[componentL](entities[0]).Value, 10)
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf12()
 		count := 0
@@ -4344,14 +4657,13 @@ func TestQuery12_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf12()
 		for range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})

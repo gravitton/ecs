@@ -27,7 +27,7 @@ An entity component system
 - **Queries** – narrowed by `With` and `Without`, ranged by entity or by table, a slice per component.
 - **Mappers** – an entity made, given or parted from several components in one move.
 - **Batches** – many entities changed or deleted at once, the rows of a table moved together.
-- **A locked world** – a change that would move an entity while a query is ranged panics.
+- **Deferred changes** – a change asked while a query is ranged is made when the range ends.
 - **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
 - **Components of any type** – no registration and no limit, each type an entity of the world itself.
 
@@ -180,10 +180,22 @@ w.DeleteBatch(all)
 
 ### Changes in a range
 
-While a query is ranged, no entity moves under it, so every pointer the range gives stays valid: a
-change that would move or delete an entity panics with `ErrLocked`. Making an entity with `New`,
-replacing a component an entity has, and changing a component through the row of a range are
-made at once.
+While a query is ranged, no entity moves under it: a change asked in the range is queued, the
+world reads as it was, and the changes are made in the order asked when the range ends, so every
+pointer the range gives stays valid:
+
+```go
+for _, x := range []float64{2, 7, 3, 9, 4} {
+	spawner.New(position{X: x}, velocity{X: 1})
+}
+
+for row := range movers.All() {
+	if p, _ := row.Get(); p.X > 5 {
+		w.Delete(row.Entity()) // queued
+	}
+}
+// deleted as the range ends
+```
 
 Full reference: [pkg.go.dev][link-go-dev-reference].
 

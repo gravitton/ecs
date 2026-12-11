@@ -171,6 +171,26 @@ func TestQuery{{.N}}_All(t *testing.T) {
 		assert.Equal(t, w.Get[component{{.}}](entities[0]).Value, 11)
 {{- end}}
 	})
+	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w)
+		for row := range q.All() {
+			{{.Values}} := row.Get()
+			for range 64 {
+				m.New({{range $i, $letter := .Letters}}{{if $i}}, {{end}}component{{$letter}}{}{{end}})
+			}
+{{- range .Letters}}
+			{{lower .}}.Value = 10
+{{- end}}
+			break
+		}
+
+		assert.Equal(t, q.Len(), 66)
+{{- range .Letters}}
+		assert.Equal(t, w.Get[component{{.}}](entities[0]).Value, 10)
+{{- end}}
+	})
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf{{.N}}()
 		count := 0
@@ -279,14 +299,13 @@ func TestQuery{{.N}}_Tables(t *testing.T) {
 
 		assert.Equal(t, count, 1)
 	})
-	t.Run("locks the world while ranged", func(t *testing.T) {
+	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf{{.N}}()
 		for range ecs.NewQuery{{.N}}[{{.Tested}}](w).Tables() {
-			assert.PanicsWith(t, func() {
-				w.Delete(entities[0])
-			}, ecs.ErrLocked)
+			w.Delete(entities[0])
+
+			assert.True(t, w.Contains(entities[0]))
 		}
-		w.Delete(entities[0])
 
 		assert.False(t, w.Contains(entities[0]))
 	})

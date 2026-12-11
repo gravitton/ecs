@@ -25,16 +25,19 @@
 // many entities of one archetype at once.
 //
 // While a query is ranged, no entity moves under the loop that visits it, so every pointer a range
-// gives stays valid: a change that would move or delete an entity panics with [ErrLocked], ranges
-// nested in it included. Making an entity with New, replacing a component an entity has, and a
-// change that leaves the entity where it is are allowed; a component is changed through the row of
-// a range at once.
+// gives stays valid: a change of the world asked in a range, or in a range nested in it, is queued,
+// and the changes are made in the order asked when the outermost range ends, a change of an entity
+// deleted before its turn left out. Until then the world reads as it was. New alone is made at
+// once, an entity of no component, which a mapper's New gives its components when the range ends;
+// a batch reaches the entities its query matches as its change is made. A component is changed
+// through the row of a range, or a pointer Get returned, at once. The queue is kept from one range
+// to the next, so ranges that change no more than the ones before allocate nothing.
 //
 // Every change leaves a stale handle and the zero Entity alone, and every read answers for them as
 // for an entity of no component.
 //
-// A world is changed in place and is not safe for concurrent use. It panics only with ErrLocked,
-// and with [ErrOtherWorld] for a batch of a query of another world.
+// A world is changed in place and is not safe for concurrent use. It panics only with
+// [ErrOtherWorld], for a batch of a query of another world.
 package ecs
 
 //go:generate go run ./internal/generator

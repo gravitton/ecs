@@ -9,17 +9,27 @@ type Batch struct {
 	query query
 }
 
-// archetypes returns the archetypes of the entities of the batch, none for the zero Batch. It panics
-// with ErrOtherWorld for a batch of a query of another world than the given one.
+// archetypes returns the archetypes of the entities of the batch, none for the zero Batch. It
+// panics with ErrOtherWorld for a batch of a query of another world than the given one.
 func (b Batch) archetypes(world *World) []*archetype {
+	b.check(world)
+
 	if b.query == nil {
 		return nil
 	}
+
+	return b.query.archetypes()
+}
+
+// check panics with ErrOtherWorld for a batch of a query of another world than the given one.
+func (b Batch) check(world *World) {
+	if b.query == nil {
+		return
+	}
+
 	if b.query.world() != world {
 		panic(ErrOtherWorld)
 	}
-
-	return b.query.archetypes()
 }
 
 // query is a query a batch is taken from.

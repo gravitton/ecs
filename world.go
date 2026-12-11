@@ -14,6 +14,8 @@ type World struct {
 	// components is the component of each type the world was given.
 	components components
 
+	// commands is the commands queued while a query is ranged, made when the outermost range ends.
+	commands commands
 	// locks is the number of ranges of queries open, nested in each other.
 	locks int
 }
@@ -31,9 +33,9 @@ func NewWorld() *World {
 }
 
 // New returns an entity of the world, of no component, in the slot of the entity deleted last
-// where there is one.
+// where there is one. It is made at once while a query is ranged too.
 func (w *World) New() Entity {
-	entity, _ := w.appendToArchetype(w.archetypes.empty())
+	entity, _ := w.new(w.archetypes.empty())
 
 	return entity
 }
@@ -43,35 +45,40 @@ func (w *World) Contains(entity Entity) bool {
 	return w.entities.contains(entity)
 }
 
-// Delete ends the entity, its components with it. It panics with ErrLocked while a query is
-// ranged.
+// Delete ends the entity, its components with it.
 func (w *World) Delete(entity Entity) {
-	if !w.Contains(entity) {
-		return
+	if w.isLocked() {
+		w.commands.push(deleteCommand{entity: entity})
+	} else if w.Contains(entity) {
+		w.delete(entity)
 	}
+}
+
+// DeleteBatch ends every entity of the batch, its components with it. It panics with ErrOtherWorld
+// for a batch of a query of another world.
+func (w *World) DeleteBatch(batch Batch) {
+	batch.check(w)
 
 	if w.isLocked() {
-		panic(ErrLocked)
+		w.commands.push(deleteBatchCommand{batch: batch})
+	} else {
+		w.deleteBatch(batch)
 	}
-
-	w.removeFromArchetype(w.locate(entity))
-
-	w.entities.delete(entity)
 }
 
 // Add gives the entity a component of type T at its zero value, leaving the one it has as it is.
-// Giving one the entity lacks panics with ErrLocked while a query is ranged.
 func (w *World) Add[T any](entity Entity) {
 	if !w.Contains(entity) {
 		return
 	}
 
-	c, existed := w.registerComponent[T]()
-	if existed && w.has(entity, c) {
-		return
-	}
+	c := w.registerComponent[T]()
 
-	w.add(entity, c)
+	if w.isLocked() {
+		w.commands.push(addCommand{entity: entity, mapping: c.mapping})
+	} else {
+		c.mapping.add(entity)
+	}
 }
 
 // Get returns the component of type T of the entity, nil where it has none. The component is
@@ -104,57 +111,42 @@ func (w *World) Has[T any](entity Entity) bool {
 		return false
 	}
 
-	return w.has(entity, c)
+	a, _ := w.locate(entity)
+
+	return a.has(c)
 }
 
-// Set gives the entity a component of type T of the value, replacing the one it has. Giving one
-// the entity lacks panics with ErrLocked while a query is ranged; replacing one does not.
+// Set gives the entity a component of type T of the value, replacing the one it has.
 func (w *World) Set[T any](entity Entity, value T) {
 	if !w.Contains(entity) {
 		return
 	}
 
-	c, existed := w.registerComponent[T]()
-	if !existed || !w.has(entity, c) {
-		w.add(entity, c)
+	c := w.registerComponent[T]()
+
+	if w.isLocked() {
+		w.commands.push(setCommand[T]{entity: entity, value: value, component: c})
+	} else {
+		w.set(entity, c, value)
 	}
-
-	a, row := w.locate(entity)
-
-	a.set(c, row, value)
 }
 
 // Remove takes the component of type T off the entity, which stays; an entity without it is left
-// alone. Taking one off panics with ErrLocked while a query is ranged.
+// alone.
 func (w *World) Remove[T any](entity Entity) {
 	if !w.Contains(entity) {
 		return
 	}
 
 	c, ok := w.lookupComponent[T]()
-	if !ok || !w.has(entity, c) {
+	if !ok {
 		return
 	}
 
-	w.remove(entity, c)
-}
-
-// DeleteBatch ends every entity of the batch, its components with it. It panics with ErrLocked
-// while a query is ranged and the batch holds any entity, and with ErrOtherWorld for a batch of a
-// query of another world.
-func (w *World) DeleteBatch(batch Batch) {
-	for _, a := range batch.archetypes(w) {
-		if len(a.entities) == 0 {
-			continue
-		}
-		if w.isLocked() {
-			panic(ErrLocked)
-		}
-
-		for _, entity := range a.entities {
-			w.entities.delete(entity)
-		}
-		a.clear()
+	if w.isLocked() {
+		w.commands.push(removeCommand{entity: entity, mapping: c.mapping})
+	} else {
+		c.mapping.remove(entity)
 	}
 }
 
@@ -163,37 +155,70 @@ func (w *World) Len() int {
 	return w.entities.len()
 }
 
-// has reports whether the entity, alive, has the component.
-func (w *World) has(entity Entity, c component) bool {
-	a, _ := w.locate(entity)
+// new appends an entity new to the world, in the slot of the entity deleted last
+// where there is one, to the archetype with the zero element of every component, records its
+// location there, and returns it and its row.
+func (w *World) new(a *archetype) (Entity, archetypeRow) {
+	entity := w.entities.new()
+	row := archetypeRow(len(a.entities))
 
-	return a.has(c)
+	a.extend(1)[0] = entity
+	w.addToArchetype(entity, a, row)
+
+	return entity, row
 }
 
-// add gives the entity, alive, the component it lacks at its zero value.
-func (w *World) add(entity Entity, c component) {
-	from, row := w.locate(entity)
+// newBatch appends the number of entities new to the world, in the slots of those
+// deleted last where there are any, to the archetype with the zero element of every component,
+// records their locations there, and returns the row of the first.
+func (w *World) newBatch(a *archetype, count int) archetypeRow {
+	first := archetypeRow(len(a.entities))
+	if count <= 0 {
+		return first
+	}
 
-	w.move(entity, from, w.archetypes.with(from, []component{c}), row)
+	slots := a.extend(count)
+	for i := range slots {
+		slots[i] = w.entities.new()
+		w.addToArchetype(slots[i], a, first+archetypeRow(i))
+	}
+
+	return first
 }
 
-// remove takes the component the entity, alive, has off it.
-func (w *World) remove(entity Entity, c component) {
-	from, row := w.locate(entity)
+// delete ends the entity, alive, its components with it.
+func (w *World) delete(entity Entity) {
+	w.removeFromArchetype(w.locate(entity))
 
-	w.move(entity, from, w.archetypes.without(from, []component{c}), row)
+	w.entities.delete(entity)
+}
+
+// set gives the entity, alive, the component of the value, replacing the one it has.
+func (w *World) set[T any](entity Entity, c component, value T) {
+	a, row := w.locate(entity)
+	if !a.has(c) {
+		a, row = c.mapping.add(entity)
+	}
+
+	a.set(c, row, value)
+}
+
+// deleteBatch ends every entity of the batch, its components with it.
+func (w *World) deleteBatch(batch Batch) {
+	for _, a := range batch.archetypes(w) {
+		for _, entity := range a.entities {
+			w.entities.delete(entity)
+		}
+		a.clear()
+	}
 }
 
 // move moves the entity, alive, from the row of the archetype it is in to the other with the values
 // of the components it keeps there, and returns its row there; an entity in the archetype already
-// stays where it is. A move panics with ErrLocked while a query is ranged.
+// stays where it is.
 func (w *World) move(entity Entity, from, to *archetype, row archetypeRow) archetypeRow {
 	if from == to {
 		return row
-	}
-
-	if w.isLocked() {
-		panic(ErrLocked)
 	}
 
 	moved := w.moveFromArchetype(entity, from, to, row)
@@ -203,11 +228,11 @@ func (w *World) move(entity Entity, from, to *archetype, row archetypeRow) arche
 }
 
 // moveAll moves every entity of the archetype into the other with the values of the components they
-// keep there, and returns the row of the first there, the archetype left empty. It panics with
-// ErrLocked while a query is ranged.
+// keep there, the archetype left empty, and returns the row of the first there; entities in the
+// archetype already stay where they are, the first at the first row.
 func (w *World) moveAll(from, to *archetype) archetypeRow {
-	if w.isLocked() {
-		panic(ErrLocked)
+	if from == to {
+		return 0
 	}
 
 	first := to.appendArchetype(from)
@@ -219,34 +244,14 @@ func (w *World) moveAll(from, to *archetype) archetypeRow {
 	return first
 }
 
-// appendToArchetype appends an entity new to the world, in the slot of the entity deleted last
-// where there is one, to the archetype with the zero element of every component, records its
-// location there, and returns it and its row.
-func (w *World) appendToArchetype(a *archetype) (Entity, archetypeRow) {
-	entity := w.entities.new()
-	row := archetypeRow(len(a.entities))
-	a.extend(1)[0] = entity
-	w.setLocation(entity, a, row)
-
-	return entity, row
-}
-
-// appendBatchToArchetype appends the number of entities new to the world, in the slots of those
-// deleted last where there are any, to the archetype with the zero element of every component,
-// records their locations there, and returns the row of the first.
-func (w *World) appendBatchToArchetype(a *archetype, count int) archetypeRow {
-	first := archetypeRow(len(a.entities))
-	if count <= 0 {
-		return first
+// addToArchetype records the archetype and the row of the entity, in a slot new to the world or
+// not.
+func (w *World) addToArchetype(entity Entity, a *archetype, row archetypeRow) {
+	if missing := int(entity.index()) + 1 - len(w.entityIndex); missing > 0 {
+		w.entityIndex = append(w.entityIndex, make([]location, missing)...)
 	}
 
-	slots := a.extend(count)
-	for i := range slots {
-		slots[i] = w.entities.new()
-		w.setLocation(slots[i], a, first+archetypeRow(i))
-	}
-
-	return first
+	w.entityIndex[entity.index()] = location{archetype: a.id, row: row}
 }
 
 // moveFromArchetype appends the entity, from the row of the archetype it comes from, to the other
@@ -277,23 +282,13 @@ func (w *World) locate(entity Entity) (*archetype, archetypeRow) {
 	return w.archetypes.list[l.archetype], l.row
 }
 
-// setLocation records the archetype and the row of the entity, in a slot new to the world or not.
-func (w *World) setLocation(entity Entity, a *archetype, row archetypeRow) {
-	if missing := int(entity.index()) + 1 - len(w.entityIndex); missing > 0 {
-		w.entityIndex = append(w.entityIndex, make([]location, missing)...)
-	}
-
-	w.entityIndex[entity.index()] = location{archetype: a.id, row: row}
-}
-
-// registerComponent returns the component of type T, made an entity of the world the first time,
-// and whether it existed before, false for a type no entity can have yet.
-func (w *World) registerComponent[T any]() (component, bool) {
+// registerComponent returns the component of type T, made an entity of the world the first time.
+func (w *World) registerComponent[T any]() component {
 	if c, ok := w.lookupComponent[T](); ok {
-		return c, true
+		return c
 	}
 
-	return w.components.add[T](w.New()), false
+	return w.components.add[T](w, w.New())
 }
 
 // lookupComponent returns the component of type T, and false where the world was never given the
@@ -307,12 +302,17 @@ func (w *World) lock() {
 	w.locks++
 }
 
-// unlock closes a range of a query.
+// unlock closes a range of a query, making the commands queued while it was open once it is the
+// outermost.
 func (w *World) unlock() {
 	w.locks--
+
+	if !w.isLocked() {
+		w.commands.flush(w)
+	}
 }
 
-// isLocked reports whether a query is ranged, no entity to be moved until it ends.
+// isLocked reports whether a query is ranged, every command queued until it ends.
 func (w *World) isLocked() bool {
 	return w.locks > 0
 }

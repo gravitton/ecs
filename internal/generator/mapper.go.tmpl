@@ -14,7 +14,7 @@ type Mapper{{.N}}[{{.Constraints}}] struct {
 // A type the world was never given is made an entity of the world, as Add and Set do.
 func NewMapper{{.N}}[{{.Constraints}}](world *World) *Mapper{{.N}}[{{.Types}}] {
 {{- range .Letters}}
-	{{lower .}}, _ := world.registerComponent[{{.}}]()
+	{{lower .}} := world.registerComponent[{{.}}]()
 {{- end}}
 
 	return &Mapper{{.N}}[{{.Types}}]{
@@ -23,8 +23,16 @@ func NewMapper{{.N}}[{{.Constraints}}](world *World) *Mapper{{.N}}[{{.Types}}] {
 }
 
 // New returns an entity of the world with the components of the values, in the slot of the entity
-// deleted last where there is one. It panics with ErrLocked while a query is ranged.
+// deleted last where there is one. While a query is ranged, the entity is made at once, of no
+// component, and given the components when the range ends.
 func (m *Mapper{{.N}}[{{.Types}}]) New({{.Parameters}}) Entity {
+	if m.mapping.world.isLocked() {
+		entity := m.mapping.world.New()
+		m.Set(entity, {{.Values}})
+
+		return entity
+	}
+
 	entity, to, row := m.mapping.new()
 {{- range $i, $letter := .Letters}}
 	to.set(m.mapping.components[{{$i}}], row, {{lower $letter}})
@@ -34,42 +42,87 @@ func (m *Mapper{{.N}}[{{.Types}}]) New({{.Parameters}}) Entity {
 }
 
 // NewBatch makes the number of entities of the world with the components of the values, all in one
-// archetype found once. It panics with ErrLocked while a query is ranged.
+// archetype found once.
 func (m *Mapper{{.N}}[{{.Types}}]) NewBatch(count int, {{.Parameters}}) {
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(mapper{{.N}}NewBatchCommand[{{.Types}}]{count: count, mapper: m{{range .Letters}}, {{lower .}}: {{lower .}}{{end}}})
+	} else {
+		m.newBatch(count, {{.Values}})
+	}
+}
+
+// Add gives the entity the components it lacks at their zero value, leaving those it has as they
+// are.
+func (m *Mapper{{.N}}[{{.Types}}]) Add(entity Entity) {
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(addCommand{entity: entity, mapping: &m.mapping})
+	} else if m.mapping.world.Contains(entity) {
+		m.mapping.add(entity)
+	}
+}
+
+// Set gives the entity the components of the values, replacing those it has.
+func (m *Mapper{{.N}}[{{.Types}}]) Set(entity Entity, {{.Parameters}}) {
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(mapper{{.N}}SetCommand[{{.Types}}]{entity: entity, mapper: m{{range .Letters}}, {{lower .}}: {{lower .}}{{end}}})
+	} else if m.mapping.world.Contains(entity) {
+		m.set(entity, {{.Values}})
+	}
+}
+
+// SetBatch gives every entity of the batch the components of the values, replacing those it has,
+// the entities of an archetype moved at once. It panics with ErrOtherWorld for a batch of a query
+// of another world.
+func (m *Mapper{{.N}}[{{.Types}}]) SetBatch(batch Batch, {{.Parameters}}) {
+	batch.check(m.mapping.world)
+
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(mapper{{.N}}SetBatchCommand[{{.Types}}]{batch: batch, mapper: m{{range .Letters}}, {{lower .}}: {{lower .}}{{end}}})
+	} else {
+		m.setBatch(batch, {{.Values}})
+	}
+}
+
+// Remove takes the components off the entity, which stays; those it lacks are left alone.
+func (m *Mapper{{.N}}[{{.Types}}]) Remove(entity Entity) {
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(removeCommand{entity: entity, mapping: &m.mapping})
+	} else if m.mapping.world.Contains(entity) {
+		m.mapping.remove(entity)
+	}
+}
+
+// RemoveBatch takes the components off every entity of the batch, which stay, the entities of an
+// archetype moved at once; those they lack are left alone. It panics with ErrOtherWorld for a batch
+// of a query of another world.
+func (m *Mapper{{.N}}[{{.Types}}]) RemoveBatch(batch Batch) {
+	batch.check(m.mapping.world)
+
+	if m.mapping.world.isLocked() {
+		m.mapping.world.commands.push(removeBatchCommand{batch: batch, mapping: &m.mapping})
+	} else {
+		m.mapping.removeBatch(batch)
+	}
+}
+
+// newBatch makes the number of entities with the components of the values.
+func (m *Mapper{{.N}}[{{.Types}}]) newBatch(count int, {{.Parameters}}) {
 	to, first := m.mapping.newBatch(count)
 {{- range $i, $letter := .Letters}}
 	to.fill(m.mapping.components[{{$i}}], first, {{lower $letter}})
 {{- end}}
 }
 
-// Add gives the entity the components it lacks at their zero value, leaving those it has as they
-// are. Giving one panics with ErrLocked while a query is ranged.
-func (m *Mapper{{.N}}[{{.Types}}]) Add(entity Entity) {
-	if !m.mapping.world.Contains(entity) {
-		return
-	}
-
-	m.mapping.add(entity)
-}
-
-// Set gives the entity the components of the values, replacing those it has. Giving one it lacks
-// panics with ErrLocked while a query is ranged; replacing them all does not.
-func (m *Mapper{{.N}}[{{.Types}}]) Set(entity Entity, {{.Parameters}}) {
-	if !m.mapping.world.Contains(entity) {
-		return
-	}
-
+// set gives the entity, alive, the components of the values, replacing those it has.
+func (m *Mapper{{.N}}[{{.Types}}]) set(entity Entity, {{.Parameters}}) {
 	to, row := m.mapping.add(entity)
 {{- range $i, $letter := .Letters}}
 	to.set(m.mapping.components[{{$i}}], row, {{lower $letter}})
 {{- end}}
 }
 
-// SetBatch gives every entity of the batch the components of the values, replacing those it has,
-// the entities of an archetype moved at once. Giving one an entity lacks panics with ErrLocked
-// while a query is ranged; replacing them all does not. It panics with ErrOtherWorld for a batch of
-// a query of another world.
-func (m *Mapper{{.N}}[{{.Types}}]) SetBatch(batch Batch, {{.Parameters}}) {
+// setBatch gives every entity of the batch the components of the values, replacing those it has.
+func (m *Mapper{{.N}}[{{.Types}}]) setBatch(batch Batch, {{.Parameters}}) {
 	for _, from := range batch.archetypes(m.mapping.world) {
 		if len(from.entities) == 0 {
 			continue
@@ -82,26 +135,49 @@ func (m *Mapper{{.N}}[{{.Types}}]) SetBatch(batch Batch, {{.Parameters}}) {
 	}
 }
 
-// Remove takes the components off the entity, which stays; those it lacks are left alone. Taking
-// one off panics with ErrLocked while a query is ranged.
-func (m *Mapper{{.N}}[{{.Types}}]) Remove(entity Entity) {
-	if !m.mapping.world.Contains(entity) {
+// mapper{{.N}}NewBatchCommand makes a number of entities with the components of a mapper of the
+// values.
+type mapper{{.N}}NewBatchCommand[{{.Constraints}}] struct {
+	count  int
+	mapper *Mapper{{.N}}[{{.Types}}]
+{{range .Letters}}
+	{{lower .}} {{.}}
+{{- end}}
+}
+
+func (n *mapper{{.N}}NewBatchCommand[{{.Types}}]) apply(*World) {
+	n.mapper.newBatch(n.count{{range .Letters}}, n.{{lower .}}{{end}})
+}
+
+// mapper{{.N}}SetCommand gives an entity the components of a mapper of the values, replacing
+// those it has.
+type mapper{{.N}}SetCommand[{{.Constraints}}] struct {
+	entity Entity
+	mapper *Mapper{{.N}}[{{.Types}}]
+{{range .Letters}}
+	{{lower .}} {{.}}
+{{- end}}
+}
+
+func (s *mapper{{.N}}SetCommand[{{.Types}}]) apply(w *World) {
+	if !w.Contains(s.entity) {
 		return
 	}
 
-	m.mapping.remove(entity)
+	s.mapper.set(s.entity{{range .Letters}}, s.{{lower .}}{{end}})
 }
 
-// RemoveBatch takes the components off every entity of the batch, which stay, the entities of an
-// archetype moved at once; those they lack are left alone. Taking one off panics with ErrLocked
-// while a query is ranged. It panics with ErrOtherWorld for a batch of a query of another world.
-func (m *Mapper{{.N}}[{{.Types}}]) RemoveBatch(batch Batch) {
-	for _, from := range batch.archetypes(m.mapping.world) {
-		if len(from.entities) == 0 {
-			continue
-		}
+// mapper{{.N}}SetBatchCommand gives the entities of a batch the components of a mapper of the
+// values, replacing those they have.
+type mapper{{.N}}SetBatchCommand[{{.Constraints}}] struct {
+	batch  Batch
+	mapper *Mapper{{.N}}[{{.Types}}]
+{{range .Letters}}
+	{{lower .}} {{.}}
+{{- end}}
+}
 
-		m.mapping.removeAll(from)
-	}
+func (s *mapper{{.N}}SetBatchCommand[{{.Types}}]) apply(*World) {
+	s.mapper.setBatch(s.batch{{range .Letters}}, s.{{lower .}}{{end}})
 }
 {{end -}}

@@ -30,17 +30,21 @@ func TestMapper{{.N}}_New(t *testing.T) {
 		assert.Equal(t, *w.Get[component{{$l}}](entity), component{{$l}}{Value: {{$i}}})
 {{- end}}
 	})
-	t.Run("panics while a query is ranged", func(t *testing.T) {
+	t.Run("makes the entity at once and gives it the components when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		w.Set(w.New(), marked{})
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
+		var entity ecs.Entity
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.New({{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{}{{end}})
-			}, ecs.ErrLocked)
+			entity = m.New({{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
+
+			assert.True(t, w.Contains(entity))
+			assert.False(t, w.Has[componentA](entity))
 		}
 
-		assert.Equal(t, w.Len(), {{.N}}+2)
+{{- range .Letters}}
+		assert.Equal(t, *w.Get[component{{.}}](entity), component{{.}}{Value: 1})
+{{- end}}
 	})
 	t.Run("allocates nothing in the slot of one deleted", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -87,17 +91,17 @@ func TestMapper{{.N}}_NewBatch(t *testing.T) {
 
 		assert.Equal(t, w.Len(), {{.N}})
 	})
-	t.Run("panics while a query is ranged, making none", func(t *testing.T) {
+	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		w.Set(w.New(), marked{})
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.NewBatch(2, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
-			}, ecs.ErrLocked)
+			m.NewBatch(2, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
+
+			assert.Equal(t, w.Len(), {{.N}}+2)
 		}
 
-		assert.Equal(t, w.Len(), {{.N}}+2)
+		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).Len(), 2)
 	})
 	t.Run("allocates nothing in the slots of those deleted", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -126,16 +130,20 @@ func TestMapper{{.N}}_Add(t *testing.T) {
 {{- end}}{{end}}
 		assert.True(t, w.Has[marked](entity))
 	})
-	t.Run("panics giving a component while a query is ranged", func(t *testing.T) {
+	t.Run("gives the components when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		entity := w.New()
 		w.Set(entity, marked{})
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.Add(entity)
-			}, ecs.ErrLocked)
+			m.Add(entity)
+
+			assert.False(t, w.Has[componentA](entity))
 		}
+
+{{- range .Letters}}
+		assert.True(t, w.Has[component{{.}}](entity))
+{{- end}}
 	})
 	t.Run("leaves an entity with them all as it is while a query is ranged", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -206,28 +214,50 @@ func TestMapper{{.N}}_Set(t *testing.T) {
 		assert.Equal(t, *w.Get[component{{.}}](entity), *alone.Get[component{{.}}](each))
 {{- end}}
 	})
-	t.Run("replaces the components while a query is ranged", func(t *testing.T) {
+	t.Run("replaces the components when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		entity := m.New({{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
 		for range ecs.NewQuery1[componentA](w).All() {
 			m.Set(entity{{range .Letters}}, component{{.}}{Value: 2}{{end}})
+
+			assert.Equal(t, *w.Get[componentA](entity), componentA{Value: 1})
 		}
 
 {{- range .Letters}}
 		assert.Equal(t, *w.Get[component{{.}}](entity), component{{.}}{Value: 2})
 {{- end}}
 	})
-	t.Run("panics giving a component while a query is ranged", func(t *testing.T) {
+	t.Run("gives the components when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		entity := w.New()
 		w.Set(entity, marked{})
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.Set(entity{{range .Letters}}, component{{.}}{}{{end}})
-			}, ecs.ErrLocked)
+			m.Set(entity{{range .Letters}}, component{{.}}{Value: 3}{{end}})
+
+			assert.False(t, w.Has[componentA](entity))
 		}
+
+{{- range .Letters}}
+		assert.Equal(t, *w.Get[component{{.}}](entity), component{{.}}{Value: 3})
+{{- end}}
+	})
+	t.Run("leaves out the values of an entity deleted before its turn, the others kept", func(t *testing.T) {
+		w := ecs.NewWorld()
+		deleted, kept := w.New(), w.New()
+		w.Set(kept, marked{})
+		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
+		for range ecs.NewQuery1[marked](w).All() {
+			w.Delete(deleted)
+			m.Set(deleted{{range .Letters}}, component{{.}}{Value: 1}{{end}})
+			m.Set(kept{{range .Letters}}, component{{.}}{Value: 2}{{end}})
+		}
+
+		assert.False(t, w.Contains(deleted))
+{{- range .Letters}}
+		assert.Equal(t, *w.Get[component{{.}}](kept), component{{.}}{Value: 2})
+{{- end}}
 	})
 	t.Run("leaves a stale handle and the zero Entity alone", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -310,28 +340,49 @@ func TestMapper{{.N}}_SetBatch(t *testing.T) {
 
 		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).Len(), 0)
 	})
+	t.Run("leaves an archetype of no entity as it is when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		gone, ranged := w.New(), w.New()
+		w.Set(gone, marked{})
+		w.Set(ranged, position{})
+		w.Delete(gone)
+		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
+		for range ecs.NewQuery1[position](w).All() {
+			m.SetBatch(ecs.NewQuery1[marked](w).Batch(), {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
+		}
+
+		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).Len(), 0)
+	})
 	t.Run("changes nothing for the zero Batch", func(t *testing.T) {
 		w, entities := worldOf{{.N}}()
 		ecs.NewMapper{{.N}}[{{.Tested}}](w).SetBatch(ecs.Batch{}, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 9}{{end}})
 
 		assert.Equal(t, *w.Get[componentA](entities[0]), componentA{Value: 1})
 	})
-	t.Run("panics while a query is ranged", func(t *testing.T) {
-		w, _ := worldOf{{.N}}()
+	t.Run("gives the components when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		entity := w.New()
+		w.Set(entity, marked{})
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		batch := ecs.NewQuery1[marked](w).Batch()
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.SetBatch(batch, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
-			}, ecs.ErrLocked)
+			m.SetBatch(batch, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
+
+			assert.False(t, w.Has[componentA](entity))
 		}
+
+{{- range .Letters}}
+		assert.Equal(t, *w.Get[component{{.}}](entity), component{{.}}{Value: 1})
+{{- end}}
 	})
-	t.Run("replaces the components while a query is ranged", func(t *testing.T) {
+	t.Run("replaces the components when the range ends", func(t *testing.T) {
 		w, entities := worldOf{{.N}}()
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		batch := ecs.NewQuery{{.N}}[{{.Tested}}](w).Batch()
 		for range ecs.NewQuery1[marked](w).All() {
 			m.SetBatch(batch, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 8}{{end}})
+
+			assert.Equal(t, *w.Get[componentA](entities[0]), componentA{Value: 1})
 		}
 
 {{- range .Letters}}
@@ -373,15 +424,19 @@ func TestMapper{{.N}}_Remove(t *testing.T) {
 {{- end}}
 		assert.True(t, w.Has[marked](entity))
 	})
-	t.Run("panics while a query is ranged", func(t *testing.T) {
+	t.Run("takes the components off when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		entity := m.New({{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{}{{end}})
 		for range ecs.NewQuery1[componentA](w).All() {
-			assert.PanicsWith(t, func() {
-				m.Remove(entity)
-			}, ecs.ErrLocked)
+			m.Remove(entity)
+
+			assert.True(t, w.Has[componentA](entity))
 		}
+
+{{- range .Letters}}
+		assert.False(t, w.Has[component{{.}}](entity))
+{{- end}}
 	})
 	t.Run("leaves an entity without them as it is while a query is ranged", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -434,14 +489,20 @@ func TestMapper{{.N}}_RemoveBatch(t *testing.T) {
 {{- end}}
 		}
 	})
-	t.Run("panics while a query is ranged", func(t *testing.T) {
-		w, _ := worldOf{{.N}}()
+	t.Run("takes the components off when the range ends", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
 		m := ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		batch := ecs.NewQuery1[componentA](w).Batch()
 		for range ecs.NewQuery1[marked](w).All() {
-			assert.PanicsWith(t, func() {
-				m.RemoveBatch(batch)
-			}, ecs.ErrLocked)
+			m.RemoveBatch(batch)
+
+			assert.True(t, w.Has[componentA](entities[0]))
+		}
+
+		for _, entity := range entities {
+{{- range .Letters}}
+			assert.False(t, w.Has[component{{.}}](entity))
+{{- end}}
 		}
 	})
 	t.Run("leaves entities without them as they are while a query is ranged", func(t *testing.T) {
