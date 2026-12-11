@@ -2,14 +2,22 @@
 
 package ecs
 
-import "reflect"
+import (
+	"cmp"
+	"reflect"
+)
 
 // components is the components of a world, by their type.
 type components map[reflect.Type]component
 
 // lookup returns the component of type T, and false where the world was never given the type.
 func (c components) lookup[T any]() (component, bool) {
-	found, ok := c[reflect.TypeFor[T]()]
+	return c.get(reflect.TypeFor[T]())
+}
+
+// get returns the component of the type, and false where the world was never given the type.
+func (c components) get(kind reflect.Type) (component, bool) {
+	found, ok := c[kind]
 
 	return found, ok
 }
@@ -43,4 +51,10 @@ func newComponent[T any](entity Entity) component {
 			return &typedColumn[T]{}
 		},
 	}
+}
+
+// compare returns the order of the component and the other by their entities: negative before it,
+// zero for the same, positive after it.
+func (c component) compare(other component) int {
+	return cmp.Compare(c.entity.id, other.entity.id)
 }

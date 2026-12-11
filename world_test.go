@@ -69,6 +69,13 @@ func TestWorld_New(t *testing.T) {
 
 		assert.Equal(t, entity, first)
 	})
+	t.Run("makes the entity at once in the range of a query", func(t *testing.T) {
+		w := ecs.NewWorld()
+		w.Set(w.New(), marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			assert.True(t, w.Contains(w.New()))
+		}
+	})
 	t.Run("allocates nothing in the slot of one deleted", func(t *testing.T) {
 		w := ecs.NewWorld()
 		entity := w.New()
@@ -146,6 +153,34 @@ func TestWorld_Delete(t *testing.T) {
 
 		assert.Equal(t, *w.Get[position](kept), position{X: 2})
 	})
+	t.Run("panics while a query is ranged, nested ranges included", func(t *testing.T) {
+		w := ecs.NewWorld()
+		deleted := w.New()
+		w.Set(deleted, marked{})
+		q := ecs.NewQuery1[marked](w)
+		for range q.All() {
+			for range q.All() {
+			}
+
+			assert.PanicsWith(t, func() {
+				w.Delete(deleted)
+			}, ecs.ErrLocked)
+		}
+		w.Delete(deleted)
+
+		assert.False(t, w.Contains(deleted))
+	})
+	t.Run("leaves a stale handle alone while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		stale := w.New()
+		w.Delete(stale)
+		w.Set(w.New(), marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			w.Delete(stale)
+		}
+
+		assert.Equal(t, w.Len(), 2)
+	})
 }
 
 func TestWorld_Add(t *testing.T) {
@@ -190,6 +225,19 @@ func TestWorld_Add(t *testing.T) {
 		w.Add[marked](ecs.Entity{})
 
 		assert.Equal(t, w.Len(), 0)
+	})
+	t.Run("panics giving a component while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		entity := w.New()
+		w.Set(entity, position{X: 1})
+		for range ecs.NewQuery1[position](w).All() {
+			assert.PanicsWith(t, func() {
+				w.Add[marked](entity)
+			}, ecs.ErrLocked)
+			w.Add[position](entity)
+		}
+
+		assert.Equal(t, *w.Get[position](entity), position{X: 1})
 	})
 }
 
@@ -363,6 +411,28 @@ func TestWorld_Set(t *testing.T) {
 			w.Remove[velocity](entity)
 		}, 0)
 	})
+	t.Run("replaces a component while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		entity := w.New()
+		w.Set(entity, position{X: 1})
+		for range ecs.NewQuery1[position](w).All() {
+			w.Set(entity, position{X: 2})
+		}
+
+		assert.Equal(t, *w.Get[position](entity), position{X: 2})
+	})
+	t.Run("panics giving a component while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		entity := w.New()
+		w.Set(entity, position{X: 1})
+		for range ecs.NewQuery1[position](w).All() {
+			assert.PanicsWith(t, func() {
+				w.Set(entity, velocity{X: 3})
+			}, ecs.ErrLocked)
+		}
+
+		assert.False(t, w.Has[velocity](entity))
+	})
 }
 
 func BenchmarkWorld_Set(b *testing.B) {
@@ -415,6 +485,81 @@ func TestWorld_Remove(t *testing.T) {
 
 		assert.Equal(t, *w.Get[velocity](without), velocity{X: 1})
 		assert.Equal(t, w.Len(), 3)
+	})
+	t.Run("panics taking a component off while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		entity := w.New()
+		w.Set(entity, position{X: 1})
+		for range ecs.NewQuery1[position](w).All() {
+			assert.PanicsWith(t, func() {
+				w.Remove[position](entity)
+			}, ecs.ErrLocked)
+			w.Remove[velocity](entity)
+		}
+
+		assert.True(t, w.Has[position](entity))
+	})
+}
+
+func TestWorld_DeleteBatch(t *testing.T) {
+	t.Run("ends the entities of the batch alone", func(t *testing.T) {
+		w := ecs.NewWorld()
+		moving, still, other := w.New(), w.New(), w.New()
+		w.Set(moving, position{X: 1})
+		w.Set(moving, velocity{X: 2})
+		w.Set(still, position{X: 3})
+		w.Set(other, velocity{X: 4})
+		w.DeleteBatch(ecs.NewQuery1[position](w).Batch())
+
+		assert.False(t, w.Contains(moving))
+		assert.False(t, w.Contains(still))
+		assert.Equal(t, *w.Get[velocity](other), velocity{X: 4})
+	})
+	t.Run("agrees with Delete of each entity", func(t *testing.T) {
+		w, alone := ecs.NewWorld(), ecs.NewWorld()
+		made, each := crowdIn(w, 4), crowdIn(alone, 4)
+		w.DeleteBatch(ecs.NewQuery1[position](w).Batch())
+		for _, entity := range each {
+			alone.Delete(entity)
+		}
+
+		assert.Equal(t, w.Len(), alone.Len())
+		assert.Equal(t, containedOf(w, made), containedOf(alone, each))
+	})
+	t.Run("leaves the world as it is for the zero Batch", func(t *testing.T) {
+		w := ecs.NewWorld()
+		w.Set(w.New(), position{})
+		w.DeleteBatch(ecs.Batch{})
+
+		assert.Equal(t, w.Len(), 2)
+	})
+	t.Run("panics while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		w.Set(w.New(), position{})
+		batch := ecs.NewQuery1[position](w).Batch()
+		for range ecs.NewQuery1[position](w).All() {
+			assert.PanicsWith(t, func() {
+				w.DeleteBatch(batch)
+			}, ecs.ErrLocked)
+		}
+
+		assert.Equal(t, w.Len(), 2)
+	})
+	t.Run("leaves a batch of no entity alone while a query is ranged", func(t *testing.T) {
+		w := ecs.NewWorld()
+		w.Set(w.New(), position{})
+		empty := ecs.NewQuery1[velocity](w).Batch()
+		for range ecs.NewQuery1[position](w).All() {
+			w.DeleteBatch(empty)
+		}
+
+		assert.Equal(t, w.Len(), 2)
+	})
+	t.Run("panics for a batch of another world", func(t *testing.T) {
+		w, other := ecs.NewWorld(), ecs.NewWorld()
+		assert.PanicsWith(t, func() {
+			w.DeleteBatch(ecs.NewQuery1[position](other).Batch())
+		}, ecs.ErrOtherWorld)
 	})
 }
 
@@ -536,6 +681,11 @@ func assertModel(t *testing.T, w *ecs.World, m *model) {
 	t.Helper()
 
 	assert.Equal(t, w.Len(), len(m.alive)+len(m.given), "length: ")
+	ranged := map[ecs.Entity]position{}
+	for row := range ecs.NewQuery1[position](w).Without[marked]().All() {
+		ranged[row.Entity()] = *row.Get()
+	}
+	assert.Equal(t, ranged, m.unmarkedPositions(), "query: ")
 	for _, entity := range m.made {
 		name := entity.String() + ": "
 		assert.Equal(t, w.Contains(entity), m.alive[entity], name)
@@ -589,6 +739,13 @@ type (
 // entities.
 func crowd(count int) (*ecs.World, []ecs.Entity) {
 	w := ecs.NewWorld()
+
+	return w, crowdIn(w, count)
+}
+
+// crowdIn makes the number of entities in the world, each with a position and a velocity, and
+// returns them.
+func crowdIn(w *ecs.World, count int) []ecs.Entity {
 	entities := make([]ecs.Entity, count)
 	for i := range entities {
 		entities[i] = w.New()
@@ -596,7 +753,7 @@ func crowd(count int) (*ecs.World, []ecs.Entity) {
 		w.Set(entities[i], velocity{Y: float64(i)})
 	}
 
-	return w, entities
+	return entities
 }
 
 // model is what a world holds by a plain reckoning: the entities made, the components of those
@@ -669,6 +826,18 @@ func (m *model) apply(w *ecs.World, operation, pick byte, value float64) {
 			m.positions[entity] = position{}
 		}
 	}
+}
+
+// unmarkedPositions returns the positions of the entities alive that are not marked.
+func (m *model) unmarkedPositions() map[ecs.Entity]position {
+	unmarked := map[ecs.Entity]position{}
+	for entity, p := range m.positions {
+		if !m.marks[entity] {
+			unmarked[entity] = p
+		}
+	}
+
+	return unmarked
 }
 
 // set reports whether an Add or a Set of the type reaches the entity, alive, the type then given

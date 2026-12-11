@@ -14,47 +14,105 @@ type archetype struct {
 	entities []Entity
 	// columns is the column of each component, in the order of components.
 	columns []column
-
-	// edges is, for the entity of a component, the archetype of one component more and of one
-	// less, each remembered once found.
-	edges map[Entity]edge
 }
+
+// archetypeID is the id of an archetype: its place among the archetypes of its world.
+type archetypeID uint32
+
+// archetypeRow is the row of an entity in the table of its archetype: its place among the entities
+// of the archetype, and of its elements in the columns.
+type archetypeRow uint32
 
 // newArchetype returns the archetype of the id, of the components.
 func newArchetype(id archetypeID, components []component) *archetype {
-	a := &archetype{
+	return &archetype{
 		id:         id,
 		components: components,
-		columns:    make([]column, len(components)),
-		edges:      map[Entity]edge{},
+		columns:    columnsOf(components),
 	}
-	for i, c := range components {
-		a.columns[i] = c.newColumn()
-	}
-
-	return a
 }
 
-// appendEntity appends the entity, its elements to be appended to the columns after, and returns
-// its row.
-func (a *archetype) appendEntity(entity Entity) archetypeRow {
+// extend appends the number of rows with the zero element of every component, and returns their
+// slots among the entities, to be filled.
+func (a *archetype) extend(count int) []Entity {
+	first := len(a.entities)
+	a.entities = append(a.entities, make([]Entity, count)...)
+
+	for _, c := range a.columns {
+		c.extend(count)
+	}
+
+	return a.entities[first:]
+}
+
+// appendRow appends the entity with its elements at the row of the archetype it comes from, for
+// the components both archetypes have, and the zero element of every other component, and returns
+// its row. It walks the components of both in their order at once, so every column holds a row for
+// each entity.
+func (a *archetype) appendRow(entity Entity, from *archetype, row archetypeRow) archetypeRow {
 	a.entities = append(a.entities, entity)
+
+	at := 0
+	for i, c := range a.components {
+		for at < len(from.components) && from.components[at].entity.id < c.entity.id {
+			at++
+		}
+		if at < len(from.components) && from.components[at].entity == c.entity {
+			a.columns[i].appendRow(from.columns[at], row)
+		} else {
+			a.columns[i].extend(1)
+		}
+	}
 
 	return archetypeRow(len(a.entities) - 1)
 }
 
-// removeEntity takes the entity at the row out with its elements, the last entity moved into its
+// appendArchetype appends every entity of the archetype they come from with its elements, for the
+// components both archetypes have, and the zero element of every other component, and returns the
+// row of the first. It walks the components of both in their order at once, as appendRow does.
+func (a *archetype) appendArchetype(from *archetype) archetypeRow {
+	first := archetypeRow(len(a.entities))
+	a.entities = append(a.entities, from.entities...)
+
+	at := 0
+	for i, c := range a.components {
+		for at < len(from.components) && from.components[at].entity.id < c.entity.id {
+			at++
+		}
+		if at < len(from.components) && from.components[at].entity == c.entity {
+			a.columns[i].appendColumn(from.columns[at])
+		} else {
+			a.columns[i].extend(len(from.entities))
+		}
+	}
+
+	return first
+}
+
+// remove takes the entity at the row out with its elements, the last entity moved into its
 // place, and returns the entity moved, and false where the row was the last.
-func (a *archetype) removeEntity(row archetypeRow) (Entity, bool) {
+func (a *archetype) remove(row archetypeRow) (Entity, bool) {
 	last := archetypeRow(len(a.entities) - 1)
 	moved := a.entities[last]
+
 	a.entities[row] = moved
 	a.entities = a.entities[:last]
+
 	for _, c := range a.columns {
 		c.remove(row)
 	}
 
 	return moved, row != last
+}
+
+// clear takes every entity out with its elements.
+func (a *archetype) clear() {
+	clear(a.entities)
+	a.entities = a.entities[:0]
+
+	for _, c := range a.columns {
+		c.clear()
+	}
 }
 
 // has reports whether the entities of the archetype have the component.
@@ -67,51 +125,37 @@ func (a *archetype) has(c component) bool {
 // get returns the element of the component of the entity at the row, nil where the archetype
 // has no such component.
 func (a *archetype) get[T any](c component, row archetypeRow) *T {
-	column, ok := a.lookupColumn[T](c)
+	col, ok := a.lookupColumn[T](c)
 	if !ok {
 		return nil
 	}
 
-	return column.get(row)
+	return col.get(row)
 }
 
-// appendFrom appends the elements of the entity at the row of the archetype it comes from, for the
-// components both archetypes have, and the zero element of every other component, walking the
-// components of both in their order at once, so every column holds a row for each entity.
-func (a *archetype) appendFrom(from *archetype, row archetypeRow) {
-	at := 0
-	for i, c := range a.components {
-		for at < len(from.components) && from.components[at].entity.id < c.entity.id {
-			at++
-		}
-		if at < len(from.components) && from.components[at].entity == c.entity {
-			a.columns[i].appendFrom(from.columns[at], row)
-		} else {
-			a.columns[i].appendZero()
-		}
-	}
+// set stores the value as the element of the component, which the archetype has, of the entity at
+// the row.
+func (a *archetype) set[T any](c component, row archetypeRow, value T) {
+	col, _ := a.lookupColumn[T](c)
+	col.set(row, value)
 }
 
-// link joins the archetype and the one of the component more by the edges of the component.
-func (a *archetype) link(c component, to *archetype) {
-	added := a.edges[c.entity]
-	added.add = to
-	a.edges[c.entity] = added
-
-	removed := to.edges[c.entity]
-	removed.remove = a
-	to.edges[c.entity] = removed
+// fill stores the value as the element of the component, which the archetype has, of every entity
+// from the first row to the last.
+func (a *archetype) fill[T any](c component, first archetypeRow, value T) {
+	col, _ := a.lookupColumn[T](c)
+	col.fill(first, value)
 }
 
 // lookupColumn returns the column of the component, of type T, and false where the archetype has
 // none.
 func (a *archetype) lookupColumn[T any](c component) (*typedColumn[T], bool) {
-	column, ok := a.search(c)
+	col, ok := a.search(c)
 	if !ok {
 		return nil, false
 	}
 
-	return a.columns[column].(*typedColumn[T]), true
+	return a.columns[col].(*typedColumn[T]), true
 }
 
 // search returns the column of the component in the archetype, found among its components,
@@ -126,17 +170,3 @@ func (a *archetype) search(c component) (int, bool) {
 
 	return len(a.components), false
 }
-
-// edge is the archetypes an archetype leads to through a component: the one of the component
-// more, and the one of it less, nil until found.
-type edge struct {
-	add    *archetype
-	remove *archetype
-}
-
-// archetypeID is the id of an archetype: its place among the archetypes of its world.
-type archetypeID uint32
-
-// archetypeRow is the row of an entity in the table of its archetype: its place among the entities
-// of the archetype, and of its elements in the columns.
-type archetypeRow uint32

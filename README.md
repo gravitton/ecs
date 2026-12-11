@@ -24,6 +24,10 @@ An entity component system
 ## Features
 
 - **Archetypes** – the entities of one set of components in one table, a typed slice per component.
+- **Queries** – narrowed by `With` and `Without`, ranged by entity or by table, a slice per component.
+- **Mappers** – an entity made, given or parted from several components in one move.
+- **Batches** – many entities changed or deleted at once, the rows of a table moved together.
+- **A locked world** – a change that would move an entity while a query is ranged panics.
 - **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
 - **Components of any type** – no registration and no limit, each type an entity of the world itself.
 
@@ -40,6 +44,37 @@ import "github.com/gravitton/ecs"
 ```
 
 ## Usage
+
+### Quick start
+
+A component is any Go type. A world holds the entities; a mapper, made once, makes them with
+their components, and a query, made once, ranges them every tick:
+
+```go
+type position struct {
+	X, Y float64
+}
+
+type velocity struct {
+	X, Y float64
+}
+
+w := ecs.NewWorld()
+spawner := ecs.NewMapper2[position, velocity](w)
+movers := ecs.NewQuery2[position, velocity](w)
+
+for i := range 1000 {
+	spawner.New(position{X: float64(i)}, velocity{X: 1})
+}
+
+for range 60 {
+	for row := range movers.All() {
+		p, v := row.Get()
+		p.X += v.X
+		p.Y += v.Y
+	}
+}
+```
 
 ### Storage
 
@@ -74,7 +109,91 @@ w.Contains(a) // false
 a == b        // false
 ```
 
+### Queries
+
+A query ranges the tables that hold its components, narrowed by `With` and `Without`, and never
+looks at an entity of another table:
+
+```go
+rocks := ecs.NewMapper1[position](w)
+ships := ecs.NewMapper2[position, velocity](w)
+tagged := ecs.NewMapper3[position, velocity, marked](w)
+
+rocks.NewBatch(2, position{})
+ships.NewBatch(3, position{}, velocity{X: 1})
+tagged.NewBatch(2, position{}, velocity{X: 1}, marked{})
+
+movers := ecs.NewQuery2[position, velocity](w)
+unmarked := ecs.NewQuery2[position, velocity](w).Without[marked]()
+```
+
+`All` ranges an entity at a time, a row whose `Get` returns pointers to its components, and
+`Tables` a table at a time, a slice of each component; `Get` returns those of one entity:
+
+```go
+for table := range movers.Tables() {
+	positions, velocities := table.Get()
+	for i := range positions {
+		positions[i].X += velocities[i].X
+	}
+}
+```
+
+### Mappers
+
+`World.Set` and `Add` give one component at a time, a move to another table for each. A mapper
+gives its components in one move, and remembers the table each move leads to:
+
+```go
+ship := w.New()
+w.Set(ship, position{X: 1})
+w.Set(ship, velocity{X: 2})
+w.Add[marked](ship)
+
+tagger := ecs.NewMapper2[velocity, marked](w)
+probe := w.New()
+w.Set(probe, position{X: 4})
+tagger.Set(probe, velocity{Y: 1}, marked{})
+```
+
+So a system that runs every tick keeps a `Query1` to read a component and a `Mapper1` to give or
+take one: both look the type up once, where `World.Get`, `Set` and `Remove` look it up on every call.
+
+### Batches
+
+A change of every entity a query matches takes a batch of the query, kept with it, and moves the
+entities of a table together, a column at a time:
+
+```go
+rocks := ecs.NewMapper1[position](w)
+spawner := ecs.NewMapper2[position, velocity](w)
+tagged := ecs.NewMapper1[marked](w)
+all := movers.Batch()
+
+rocks.NewBatch(2, position{})
+spawner.NewBatch(3, position{}, velocity{X: 1})
+tagged.SetBatch(all, marked{})
+w.DeleteBatch(all)
+```
+
+`RemoveBatch` takes components off a batch as `SetBatch` gives them.
+
+### Changes in a range
+
+While a query is ranged, no entity moves under it, so every pointer the range gives stays valid: a
+change that would move or delete an entity panics with `ErrLocked`. Making an entity with `New`,
+replacing a component an entity has, and changing a component through the row of a range are
+made at once.
+
 Full reference: [pkg.go.dev][link-go-dev-reference].
+
+## Out of scope
+
+- **Systems and a scheduler** – a system is a function the game calls, holding its queries and
+  mappers.
+- **Observers and events** – a change is seen by the query that ranges it, never announced.
+- **Resources** – a value of the whole world is a field of the game, or a component of one entity.
+- **Concurrency** – a world is changed in place by one goroutine.
 
 ## Credits
 

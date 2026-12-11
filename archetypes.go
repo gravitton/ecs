@@ -15,53 +15,53 @@ type archetypes struct {
 	// another.
 	index map[string]*archetype
 
-	// key is the memory of the last type looked up, reused by the next.
-	key []byte
+	// scratch is memory reused from one lookup to the next, holding nothing between them: the key
+	// of a type, and the components of a type joined by with or without.
+	scratch struct {
+		key        []byte
+		components []component
+	}
 }
 
 // empty returns the archetype of no component, made the first time.
 func (a *archetypes) empty() *archetype {
 	if len(a.list) == 0 {
-		return a.register()
+		return a.register(nil)
 	}
 
 	return a.list[0]
 }
 
-// with returns the archetype of the components of the archetype and the component, through the
-// edge of the component.
-func (a *archetypes) with(from *archetype, c component) *archetype {
-	if to := from.edges[c.entity].add; to != nil {
-		return to
+// with returns the archetype of the components of the archetype and the components, found by its
+// type.
+func (a *archetypes) with(from *archetype, components []component) *archetype {
+	a.scratch.components = append(a.scratch.components[:0], from.components...)
+	for _, c := range components {
+		if at, found := slices.BinarySearchFunc(a.scratch.components, c, component.compare); !found {
+			a.scratch.components = slices.Insert(a.scratch.components, at, c)
+		}
 	}
 
-	at, _ := from.search(c)
-	to := a.register(from.components[:at], []component{c}, from.components[at:])
-	from.link(c, to)
-
-	return to
+	return a.register(a.scratch.components)
 }
 
-// without returns the archetype of the components of the archetype but the component, which it
-// has, through the edge of the component.
-func (a *archetypes) without(from *archetype, c component) *archetype {
-	if to := from.edges[c.entity].remove; to != nil {
-		return to
+// without returns the archetype of the components of the archetype but the components, found by
+// its type.
+func (a *archetypes) without(from *archetype, components []component) *archetype {
+	a.scratch.components = append(a.scratch.components[:0], from.components...)
+	for _, c := range components {
+		if at, found := slices.BinarySearchFunc(a.scratch.components, c, component.compare); found {
+			a.scratch.components = slices.Delete(a.scratch.components, at, at+1)
+		}
 	}
 
-	at, _ := from.search(c)
-	to := a.register(from.components[:at], from.components[at+1:])
-	to.link(c, from)
-
-	return to
+	return a.register(a.scratch.components)
 }
 
-// register returns the archetype of the components of the parts, one part after another, ordered
-// by their entities, made the first time. The parts are read and never kept, so the key is written
-// from them and the components are joined into a slice of their own only for an archetype new to
-// the world.
-func (a *archetypes) register(parts ...[]component) *archetype {
-	key := a.keyOf(parts...)
+// register returns the archetype of the components, ordered by their entities, made the first
+// time. The components are read and never kept: an archetype new to the world gets a copy of them.
+func (a *archetypes) register(components []component) *archetype {
+	key := a.keyOf(components)
 	if found, ok := a.index[string(key)]; ok {
 		return found
 	}
@@ -70,22 +70,21 @@ func (a *archetypes) register(parts ...[]component) *archetype {
 		a.index = map[string]*archetype{}
 	}
 
-	created := newArchetype(archetypeID(len(a.list)), slices.Concat(parts...))
+	created := newArchetype(archetypeID(len(a.list)), slices.Clone(components))
+
 	a.list = append(a.list, created)
 	a.index[string(key)] = created
 
 	return created
 }
 
-// keyOf returns the key of the type of the components of the parts in the index: the ids of their
-// entities, one after another, written into memory the next key reuses.
-func (a *archetypes) keyOf(parts ...[]component) []byte {
-	a.key = a.key[:0]
-	for _, part := range parts {
-		for _, c := range part {
-			a.key = binary.LittleEndian.AppendUint64(a.key, c.entity.id)
-		}
+// keyOf returns the key of the type of the components in the index: the ids of their entities, one
+// after another, written into scratch memory the next key reuses.
+func (a *archetypes) keyOf(components []component) []byte {
+	a.scratch.key = a.scratch.key[:0]
+	for _, c := range components {
+		a.scratch.key = binary.LittleEndian.AppendUint64(a.scratch.key, c.entity.id)
 	}
 
-	return a.key
+	return a.scratch.key
 }
