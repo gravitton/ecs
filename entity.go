@@ -41,6 +41,11 @@ func (e Entity) at(index uint32) Entity {
 	return Entity{id: e.id&^indexMask | uint64(index)}
 }
 
+// IsZero reports whether the entity is the zero Entity, no entity.
+func (e Entity) IsZero() bool {
+	return e.id == 0
+}
+
 // String returns the index of the entity and the generation of its slot, a v between them.
 func (e Entity) String() string {
 	return strconv.FormatUint(uint64(e.index()), 10) + "v" + strconv.FormatUint(uint64(e.generation()), 10)

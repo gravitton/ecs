@@ -23,6 +23,24 @@ func TestEntity(t *testing.T) {
 	})
 }
 
+func TestEntity_IsZero(t *testing.T) {
+	t.Run("holds for the zero Entity alone", func(t *testing.T) {
+		w := ecs.NewWorld()
+		first := w.New()
+		w.Delete(first)
+
+		assert.True(t, ecs.Entity{}.IsZero())
+		assert.False(t, first.IsZero())
+		assert.False(t, w.New().IsZero())
+	})
+	t.Run("agrees with equality to the zero Entity", func(t *testing.T) {
+		w := ecs.NewWorld()
+		for _, entity := range []ecs.Entity{{}, w.New(), w.New()} {
+			assert.Equal(t, entity.IsZero(), entity == ecs.Entity{})
+		}
+	})
+}
+
 func TestEntity_String(t *testing.T) {
 	t.Run("is the index and the generation of the slot", func(t *testing.T) {
 		w := ecs.NewWorld()

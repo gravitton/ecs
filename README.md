@@ -23,7 +23,9 @@ An entity component system
 
 ## Features
 
+- **Archetypes** – the entities of one set of components in one table, a typed slice per component.
 - **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
+- **Components of any type** – no registration and no limit, each type an entity of the world itself.
 
 The rules behind them are in the [package documentation][link-go-dev-reference].
 
@@ -39,6 +41,25 @@ import "github.com/gravitton/ecs"
 
 ## Usage
 
+### Storage
+
+An entity holds components, at most one of each type. The entities of the same set of components
+lie together in an archetype, a table with a row for each entity and a column for each component,
+a slice of its type. Giving an entity a component or taking one off moves its row to the table of
+its new set, made the first time a set is met; deleting an entity moves the last row of its table
+into its place, so a column stays dense:
+
+```go
+rock, ship, probe := w.New(), w.New(), w.New()
+w.Set(rock, position{X: 4, Y: 2})
+w.Set(ship, position{X: 1})
+w.Set(probe, position{X: 6, Y: 3})
+w.Set(probe, velocity{Y: 1})
+
+w.Set(ship, velocity{X: 2})
+w.Delete(probe)
+```
+
 ### Entities
 
 An entity is a handle, plain data to keep anywhere. A handle kept past a delete is stale: every
@@ -46,7 +67,6 @@ change leaves it alone, every read answers for it as for an entity of no compone
 equals an entity made after:
 
 ```go
-w := ecs.NewWorld()
 a := w.New()
 w.Delete(a)
 b := w.New()
