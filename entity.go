@@ -21,6 +21,16 @@ type Entity struct {
 	id id
 }
 
+// IsZero reports whether the entity is the zero Entity, no entity.
+func (e Entity) IsZero() bool {
+	return e.id == 0
+}
+
+// String returns the index of the entity and the generation of its slot, a v between them.
+func (e Entity) String() string {
+	return strconv.FormatUint(uint64(e.index()), 10) + "v" + strconv.FormatUint(uint64(e.generation()), 10)
+}
+
 // index returns the slot of the entity in a world.
 func (e Entity) index() uint32 {
 	return uint32(e.id & indexMask)
@@ -41,12 +51,7 @@ func (e Entity) at(index uint32) Entity {
 	return Entity{id: e.id&^indexMask | id(index)}
 }
 
-// IsZero reports whether the entity is the zero Entity, no entity.
-func (e Entity) IsZero() bool {
-	return e.id == 0
-}
-
-// String returns the index of the entity and the generation of its slot, a v between them.
-func (e Entity) String() string {
-	return strconv.FormatUint(uint64(e.index()), 10) + "v" + strconv.FormatUint(uint64(e.generation()), 10)
+// isComponent reports whether the entity is a component type, by its index.
+func (e Entity) isComponent() bool {
+	return e.index() >= componentFloor
 }

@@ -15,7 +15,7 @@ func TestNewQuery{{.N}}(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery{{.N}}[{{.Tested}}](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()

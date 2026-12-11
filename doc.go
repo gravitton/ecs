@@ -10,7 +10,10 @@
 // [World.Set] gives it with a value or replaces the one there, and [World.Remove] takes it off, the
 // entity staying. The entities of the same set of components lie together, each type in a slice of
 // its own. A component type is an entity of the world too, made the first time Add or Set is given
-// the type and counted by [World.Len]; reading a type the world was never given makes it none.
+// the type and returned by [World.Component]; reading a type the world was never given makes it
+// none. A type holds components of its own and is the target of pairs, as any entity, but it never
+// ends and is counted by no [World.Len], and its index is apart from those [World.New] gives, so
+// making a type never changes which entity New makes next.
 //
 // A query, [Query1] to [Query12], ranges the entities that have its components, narrowed by
 // [Query1.With] and [Query1.Without], archetype by archetype in the order the world made them,

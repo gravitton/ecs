@@ -100,7 +100,7 @@ w.Delete(probe)
 
 An entity is a handle, plain data to keep anywhere. A handle kept past a delete is stale: every
 change leaves it alone, every read answers for it as for an entity of no component, and it never
-equals an entity made after:
+equals an entity made after. A component type is an entity too, returned by `Component[T]`:
 
 ```go
 a := w.New()

@@ -11,12 +11,14 @@ import (
 )
 
 func TestNewMapper1(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper1[componentA](w)
 		ecs.NewMapper1[componentA](w)
+		ecs.NewMapper1[componentA](given)
 
-		assert.Equal(t, w.Len(), 1)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -82,7 +84,7 @@ func TestMapper1_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1})
 
-		assert.Equal(t, w.Len(), 1)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -91,7 +93,7 @@ func TestMapper1_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1})
 
-			assert.Equal(t, w.Len(), 1+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery1[componentA](w).Len(), 2)
@@ -150,7 +152,7 @@ func TestMapper1_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 1)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -237,7 +239,7 @@ func TestMapper1_Set(t *testing.T) {
 		m.Set(stale, componentA{})
 		m.Set(ecs.Entity{}, componentA{})
 
-		assert.Equal(t, w.Len(), 1)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -414,7 +416,7 @@ func TestMapper1_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 1+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -475,12 +477,14 @@ func TestMapper1_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper2(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper2[componentA, componentB](w)
 		ecs.NewMapper2[componentA, componentB](w)
+		ecs.NewMapper2[componentA, componentB](given)
 
-		assert.Equal(t, w.Len(), 2)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -549,7 +553,7 @@ func TestMapper2_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1})
 
-		assert.Equal(t, w.Len(), 2)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -558,7 +562,7 @@ func TestMapper2_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1})
 
-			assert.Equal(t, w.Len(), 2+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).Len(), 2)
@@ -619,7 +623,7 @@ func TestMapper2_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 2)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -714,7 +718,7 @@ func TestMapper2_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{})
 
-		assert.Equal(t, w.Len(), 2)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -901,7 +905,7 @@ func TestMapper2_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 2+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -965,12 +969,14 @@ func TestMapper2_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper3(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper3[componentA, componentB, componentC](w)
 		ecs.NewMapper3[componentA, componentB, componentC](w)
+		ecs.NewMapper3[componentA, componentB, componentC](given)
 
-		assert.Equal(t, w.Len(), 3)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -1042,7 +1048,7 @@ func TestMapper3_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1})
 
-		assert.Equal(t, w.Len(), 3)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1051,7 +1057,7 @@ func TestMapper3_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1})
 
-			assert.Equal(t, w.Len(), 3+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).Len(), 2)
@@ -1114,7 +1120,7 @@ func TestMapper3_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 3)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -1217,7 +1223,7 @@ func TestMapper3_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{})
 
-		assert.Equal(t, w.Len(), 3)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1414,7 +1420,7 @@ func TestMapper3_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 3+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -1481,12 +1487,14 @@ func TestMapper3_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper4(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper4[componentA, componentB, componentC, componentD](w)
 		ecs.NewMapper4[componentA, componentB, componentC, componentD](w)
+		ecs.NewMapper4[componentA, componentB, componentC, componentD](given)
 
-		assert.Equal(t, w.Len(), 4)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -1561,7 +1569,7 @@ func TestMapper4_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1})
 
-		assert.Equal(t, w.Len(), 4)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1570,7 +1578,7 @@ func TestMapper4_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1})
 
-			assert.Equal(t, w.Len(), 4+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Len(), 2)
@@ -1635,7 +1643,7 @@ func TestMapper4_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 4)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -1746,7 +1754,7 @@ func TestMapper4_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{})
 
-		assert.Equal(t, w.Len(), 4)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1953,7 +1961,7 @@ func TestMapper4_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 4+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -2023,12 +2031,14 @@ func TestMapper4_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper5(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper5[componentA, componentB, componentC, componentD, componentE](w)
 		ecs.NewMapper5[componentA, componentB, componentC, componentD, componentE](w)
+		ecs.NewMapper5[componentA, componentB, componentC, componentD, componentE](given)
 
-		assert.Equal(t, w.Len(), 5)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -2106,7 +2116,7 @@ func TestMapper5_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1})
 
-		assert.Equal(t, w.Len(), 5)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -2115,7 +2125,7 @@ func TestMapper5_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1})
 
-			assert.Equal(t, w.Len(), 5+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Len(), 2)
@@ -2182,7 +2192,7 @@ func TestMapper5_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 5)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -2301,7 +2311,7 @@ func TestMapper5_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{})
 
-		assert.Equal(t, w.Len(), 5)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -2518,7 +2528,7 @@ func TestMapper5_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 5+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -2591,12 +2601,14 @@ func TestMapper5_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper6(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		ecs.NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		ecs.NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](given)
 
-		assert.Equal(t, w.Len(), 6)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -2677,7 +2689,7 @@ func TestMapper6_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1})
 
-		assert.Equal(t, w.Len(), 6)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -2686,7 +2698,7 @@ func TestMapper6_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1})
 
-			assert.Equal(t, w.Len(), 6+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Len(), 2)
@@ -2755,7 +2767,7 @@ func TestMapper6_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 6)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -2882,7 +2894,7 @@ func TestMapper6_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{})
 
-		assert.Equal(t, w.Len(), 6)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3109,7 +3121,7 @@ func TestMapper6_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 6+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -3185,12 +3197,14 @@ func TestMapper6_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper7(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		ecs.NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		ecs.NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](given)
 
-		assert.Equal(t, w.Len(), 7)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -3274,7 +3288,7 @@ func TestMapper7_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1})
 
-		assert.Equal(t, w.Len(), 7)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3283,7 +3297,7 @@ func TestMapper7_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1})
 
-			assert.Equal(t, w.Len(), 7+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Len(), 2)
@@ -3354,7 +3368,7 @@ func TestMapper7_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 7)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -3489,7 +3503,7 @@ func TestMapper7_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{})
 
-		assert.Equal(t, w.Len(), 7)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3726,7 +3740,7 @@ func TestMapper7_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 7+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -3805,12 +3819,14 @@ func TestMapper7_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper8(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		ecs.NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		ecs.NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](given)
 
-		assert.Equal(t, w.Len(), 8)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -3897,7 +3913,7 @@ func TestMapper8_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1})
 
-		assert.Equal(t, w.Len(), 8)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3906,7 +3922,7 @@ func TestMapper8_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1})
 
-			assert.Equal(t, w.Len(), 8+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Len(), 2)
@@ -3979,7 +3995,7 @@ func TestMapper8_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 8)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -4122,7 +4138,7 @@ func TestMapper8_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{})
 
-		assert.Equal(t, w.Len(), 8)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -4369,7 +4385,7 @@ func TestMapper8_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 8+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -4451,12 +4467,14 @@ func TestMapper8_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper9(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		ecs.NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		ecs.NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](given)
 
-		assert.Equal(t, w.Len(), 9)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -4546,7 +4564,7 @@ func TestMapper9_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1})
 
-		assert.Equal(t, w.Len(), 9)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -4555,7 +4573,7 @@ func TestMapper9_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1})
 
-			assert.Equal(t, w.Len(), 9+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Len(), 2)
@@ -4630,7 +4648,7 @@ func TestMapper9_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 9)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -4781,7 +4799,7 @@ func TestMapper9_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{})
 
-		assert.Equal(t, w.Len(), 9)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -5038,7 +5056,7 @@ func TestMapper9_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 9+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -5123,12 +5141,14 @@ func TestMapper9_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper10(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		ecs.NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		ecs.NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](given)
 
-		assert.Equal(t, w.Len(), 10)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -5221,7 +5241,7 @@ func TestMapper10_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1})
 
-		assert.Equal(t, w.Len(), 10)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -5230,7 +5250,7 @@ func TestMapper10_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1})
 
-			assert.Equal(t, w.Len(), 10+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Len(), 2)
@@ -5307,7 +5327,7 @@ func TestMapper10_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 10)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -5466,7 +5486,7 @@ func TestMapper10_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{})
 
-		assert.Equal(t, w.Len(), 10)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -5733,7 +5753,7 @@ func TestMapper10_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 10+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -5821,12 +5841,14 @@ func TestMapper10_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper11(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		ecs.NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		ecs.NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](given)
 
-		assert.Equal(t, w.Len(), 11)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -5922,7 +5944,7 @@ func TestMapper11_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1})
 
-		assert.Equal(t, w.Len(), 11)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -5931,7 +5953,7 @@ func TestMapper11_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1})
 
-			assert.Equal(t, w.Len(), 11+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Len(), 2)
@@ -6010,7 +6032,7 @@ func TestMapper11_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 11)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -6177,7 +6199,7 @@ func TestMapper11_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{})
 
-		assert.Equal(t, w.Len(), 11)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -6454,7 +6476,7 @@ func TestMapper11_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 11+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 
@@ -6545,12 +6567,14 @@ func TestMapper11_RemoveBatch(t *testing.T) {
 }
 
 func TestNewMapper12(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		ecs.NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		ecs.NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](given)
 
-		assert.Equal(t, w.Len(), 12)
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -6649,7 +6673,7 @@ func TestMapper12_NewBatch(t *testing.T) {
 		m.NewBatch(0, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1}, componentL{Value: 1})
 		m.NewBatch(-1, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1}, componentL{Value: 1})
 
-		assert.Equal(t, w.Len(), 12)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -6658,7 +6682,7 @@ func TestMapper12_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, componentA{Value: 1}, componentB{Value: 1}, componentC{Value: 1}, componentD{Value: 1}, componentE{Value: 1}, componentF{Value: 1}, componentG{Value: 1}, componentH{Value: 1}, componentI{Value: 1}, componentJ{Value: 1}, componentK{Value: 1}, componentL{Value: 1})
 
-			assert.Equal(t, w.Len(), 12+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Len(), 2)
@@ -6739,7 +6763,7 @@ func TestMapper12_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), 12)
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -6914,7 +6938,7 @@ func TestMapper12_Set(t *testing.T) {
 		m.Set(stale, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{}, componentL{})
 		m.Set(ecs.Entity{}, componentA{}, componentB{}, componentC{}, componentD{}, componentE{}, componentF{}, componentG{}, componentH{}, componentI{}, componentJ{}, componentK{}, componentL{})
 
-		assert.Equal(t, w.Len(), 12)
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -7201,7 +7225,7 @@ func TestMapper12_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), 12+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 

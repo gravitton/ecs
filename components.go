@@ -89,3 +89,7 @@ func newComponent[T any](world *World, id id) component {
 func (c component) compare(other component) int {
 	return cmp.Compare(c.id, other.id)
 }
+
+// componentTag is the component every component type holds, so the archetypes of the types hold no
+// other entity and those of the other entities no type.
+type componentTag struct{}

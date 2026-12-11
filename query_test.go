@@ -15,7 +15,7 @@ func TestNewQuery1(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery1[componentA](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -485,7 +485,7 @@ func TestNewQuery2(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery2[componentA, componentB](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -976,7 +976,7 @@ func TestNewQuery3(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery3[componentA, componentB, componentC](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -1482,7 +1482,7 @@ func TestNewQuery4(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -2003,7 +2003,7 @@ func TestNewQuery5(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -2539,7 +2539,7 @@ func TestNewQuery6(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3090,7 +3090,7 @@ func TestNewQuery7(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -3656,7 +3656,7 @@ func TestNewQuery8(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -4237,7 +4237,7 @@ func TestNewQuery9(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -4833,7 +4833,7 @@ func TestNewQuery10(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -5444,7 +5444,7 @@ func TestNewQuery11(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -6070,7 +6070,7 @@ func TestNewQuery12(t *testing.T) {
 		w := ecs.NewWorld()
 		ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 
-		assert.Equal(t, w.Len(), 0)
+		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
 		w := ecs.NewWorld()

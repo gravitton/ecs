@@ -11,12 +11,14 @@ import (
 )
 {{range .Arities}}
 func TestNewMapper{{.N}}(t *testing.T) {
-	t.Run("makes the types entities of the world the first time alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+	t.Run("makes the types entities of the world the first time alone, apart from those of New", func(t *testing.T) {
+		w, given := ecs.NewWorld(), ecs.NewWorld()
 		ecs.NewMapper{{.N}}[{{.Tested}}](w)
 		ecs.NewMapper{{.N}}[{{.Tested}}](w)
+		ecs.NewMapper{{.N}}[{{.Tested}}](given)
 
-		assert.Equal(t, w.Len(), {{.N}})
+		assert.Equal(t, nextComponent(w), nextComponent(given))
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -89,7 +91,7 @@ func TestMapper{{.N}}_NewBatch(t *testing.T) {
 		m.NewBatch(0, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
 		m.NewBatch(-1, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
 
-		assert.Equal(t, w.Len(), {{.N}})
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("makes the entities when the range ends", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -98,7 +100,7 @@ func TestMapper{{.N}}_NewBatch(t *testing.T) {
 		for range ecs.NewQuery1[marked](w).All() {
 			m.NewBatch(2, {{range $i, $l := .Letters}}{{if $i}}, {{end}}component{{$l}}{Value: 1}{{end}})
 
-			assert.Equal(t, w.Len(), {{.N}}+2)
+			assert.Equal(t, w.Len(), 1)
 		}
 
 		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).Len(), 2)
@@ -163,7 +165,7 @@ func TestMapper{{.N}}_Add(t *testing.T) {
 		m.Add(stale)
 		m.Add(ecs.Entity{})
 
-		assert.Equal(t, w.Len(), {{.N}})
+		assert.Equal(t, w.Len(), 0)
 	})
 }
 
@@ -267,7 +269,7 @@ func TestMapper{{.N}}_Set(t *testing.T) {
 		m.Set(stale{{range .Letters}}, component{{.}}{}{{end}})
 		m.Set(ecs.Entity{}{{range .Letters}}, component{{.}}{}{{end}})
 
-		assert.Equal(t, w.Len(), {{.N}})
+		assert.Equal(t, w.Len(), 0)
 	})
 	t.Run("allocates nothing moving between archetypes it has made", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -460,7 +462,7 @@ func TestMapper{{.N}}_Remove(t *testing.T) {
 		m.Remove(ecs.Entity{})
 
 		assert.True(t, w.Has[marked](without))
-		assert.Equal(t, w.Len(), {{.N}}+2)
+		assert.Equal(t, w.Len(), 1)
 	})
 }
 

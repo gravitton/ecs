@@ -178,7 +178,7 @@ func (f *filter) locate(entity Entity) (int, archetypeRow, bool) {
 		return 0, 0, false
 	}
 
-	at := f.world.entityIndex[entity.index()]
+	at := f.world.locations.at(entity.index())
 	index := f.index[at.archetype]
 
 	return index, at.row, index != unlisted

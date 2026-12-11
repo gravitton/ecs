@@ -26,11 +26,14 @@ type commands struct {
 
 // push appends the command to the queue of its type and to the list, pointing into the queue, so
 // a command is kept as a value of its type and the list allocates nothing once grown.
-func (c *commands) push[C any, P interface {
-	*C
-	command
-}](cmd C) {
+func (c *commands) push[C any, P commandPointer[C]](cmd C) {
 	c.list = append(c.list, P(c.queue[C]().push(cmd)))
+}
+
+// pushPair appends the command of a pair of the target, made only where the target is still alive
+// when its turn comes.
+func (c *commands) pushPair[C any, P commandPointer[C]](target Entity, cmd C) {
+	c.push(pairCommand[C, P]{target: target, command: cmd})
 }
 
 // flush makes the commands queued, in the order asked, and takes them out, of the list and of the
@@ -63,6 +66,12 @@ func (c *commands) queue[C any]() *commandQueue[C] {
 	return created
 }
 
+// commandPointer is a pointer to a command of type C, which the list of the commands holds.
+type commandPointer[C any] interface {
+	*C
+	command
+}
+
 // commandQueue is the commands of type C queued, in the order asked.
 type commandQueue[C any] []C
 
@@ -84,7 +93,7 @@ type deleteCommand struct {
 }
 
 func (c *deleteCommand) apply(w *World) {
-	if !w.Contains(c.entity) {
+	if !w.isDeletable(c.entity) {
 		return
 	}
 
@@ -155,10 +164,7 @@ func (r *removeBatchCommand) apply(*World) {
 
 // pairCommand is a command of a pair, made only where its target is alive when its turn comes: a
 // pair outlives no target, and the slot of a target ended holds an entity the pair does not name.
-type pairCommand[C any, P interface {
-	*C
-	command
-}] struct {
+type pairCommand[C any, P commandPointer[C]] struct {
 	target  Entity
 	command C
 }

@@ -17,8 +17,7 @@ const (
 type id uint64
 
 // pairWith returns the id of the pair of the relation of this id and the target. A relation is a
-// component type, an entity made before the world holds anything much, so its index never reaches
-// the flag.
+// component type, whose index is below the bit of the flag once shifted.
 func (i id) pairWith(target Entity) id {
 	return pairFlag | (i&indexMask)<<relationShift | target.id&indexMask
 }

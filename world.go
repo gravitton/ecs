@@ -9,8 +9,8 @@ import "iter"
 type World struct {
 	// entities is the pool of the ids of the entities of the world.
 	entities entities
-	// entityIndex is the location of each entity alive, by the index of its slot.
-	entityIndex []location
+	// locations is where each entity alive lies, by its index.
+	locations locations
 	// archetypes is the archetypes the entities lie in.
 	archetypes archetypes
 	// components is the component of each type the world was given.
@@ -28,13 +28,6 @@ type World struct {
 	// ended is the indices of the targets a batch deleted, their pairs taken off after it, reused
 	// from one batch to the next.
 	ended []uint32
-}
-
-// location is where the components of an entity lie: the id of its archetype, and its row in the
-// table the archetype is, plain data.
-type location struct {
-	archetype archetypeID
-	row       archetypeRow
 }
 
 // NewWorld returns a world of no entity.
@@ -55,17 +48,18 @@ func (w *World) Contains(entity Entity) bool {
 	return w.entities.contains(entity)
 }
 
-// Delete ends the entity, its components with it.
+// Delete ends the entity, its components with it. It leaves a component type alone, which never
+// ends.
 func (w *World) Delete(entity Entity) {
 	if w.isLocked() {
 		w.commands.push(deleteCommand{entity: entity})
-	} else if w.Contains(entity) {
+	} else if w.isDeletable(entity) {
 		w.delete(entity)
 	}
 }
 
-// DeleteBatch ends every entity of the batch, its components with it. It panics with ErrOtherWorld
-// for a batch of a query of another world.
+// DeleteBatch ends every entity of the batch, its components with it, the component types it holds
+// left alone. It panics with ErrOtherWorld for a batch of a query of another world.
 func (w *World) DeleteBatch(batch Batch) {
 	batch.check(w)
 
@@ -103,7 +97,7 @@ func (w *World) AddPair[T any](entity, target Entity) {
 	c := w.registerPair[T](target)
 
 	if w.isLocked() {
-		w.pushPair(target, addCommand{entity: entity, mapping: c.mapping})
+		w.commands.pushPair(target, addCommand{entity: entity, mapping: c.mapping})
 	} else {
 		c.mapping.add(entity)
 	}
@@ -228,7 +222,7 @@ func (w *World) SetPair[T any](entity, target Entity, value T) {
 	c := w.registerPair[T](target)
 
 	if w.isLocked() {
-		w.pushPair(target, setCommand[T]{entity: entity, value: value, component: c})
+		w.commands.pushPair(target, setCommand[T]{entity: entity, value: value, component: c})
 	} else {
 		w.set(entity, c, value)
 	}
@@ -266,13 +260,21 @@ func (w *World) RemovePair[T any](entity, target Entity) {
 	}
 
 	if w.isLocked() {
-		w.pushPair(target, removeCommand{entity: entity, mapping: c.mapping})
+		w.commands.pushPair(target, removeCommand{entity: entity, mapping: c.mapping})
 	} else {
 		c.mapping.remove(entity)
 	}
 }
 
-// Len returns the number of entities of the world, the component types it was given among them.
+// Component returns the entity of the component type T, made the first time as Add and Set make
+// it. A component type is an entity of the world that holds components of its own, as any entity
+// does, and that Delete leaves alone; its index is apart from those New gives, so making a type
+// never changes the entities made after it.
+func (w *World) Component[T any]() Entity {
+	return Entity{id: w.registerComponent[T]().id}
+}
+
+// Len returns the number of entities of the world, the component types not among them.
 func (w *World) Len() int {
 	return w.entities.len()
 }
@@ -282,12 +284,8 @@ func (w *World) Len() int {
 // location there, and returns it and its row.
 func (w *World) new(a *archetype) (Entity, archetypeRow) {
 	entity := w.entities.new()
-	row := archetypeRow(len(a.entities))
 
-	a.extend(1)[0] = entity
-	w.addToArchetype(entity, a, row)
-
-	return entity, row
+	return entity, w.addToArchetype(entity, a)
 }
 
 // newBatch appends the number of entities new to the world, in the slots of those
@@ -302,10 +300,15 @@ func (w *World) newBatch(a *archetype, count int) archetypeRow {
 	slots := a.extend(count)
 	for i := range slots {
 		slots[i] = w.entities.new()
-		w.addToArchetype(slots[i], a, first+archetypeRow(i))
+		w.locations.set(slots[i].index(), location{archetype: a.id, row: first + archetypeRow(i)})
 	}
 
 	return first
+}
+
+// isDeletable reports whether the entity is alive and no component type.
+func (w *World) isDeletable(entity Entity) bool {
+	return w.Contains(entity) && !entity.isComponent()
 }
 
 // delete ends the entity, alive, its components with it, and takes the pairs of it off the
@@ -317,21 +320,15 @@ func (w *World) delete(entity Entity) {
 	w.entities.delete(entity)
 }
 
-// set gives the entity, alive, the component of the value, replacing the one it has.
-func (w *World) set[T any](entity Entity, c component, value T) {
-	a, row := w.locate(entity)
-	if !a.has(c) {
-		a, row = c.mapping.add(entity)
-	}
-
-	a.set(c, row, value)
-}
-
 // deleteBatch ends every entity of the batch, its components with it, and then takes the pairs of
 // those that were targets off the entities that hold one, once no entity of the batch is left to
 // move with them.
 func (w *World) deleteBatch(batch Batch) {
 	for _, a := range batch.archetypes(w) {
+		if a.holdsComponents() {
+			continue
+		}
+
 		for _, entity := range a.entities {
 			w.entities.delete(entity)
 			if len(w.archetypes.related(entity.index())) > 0 {
@@ -366,6 +363,16 @@ func (w *World) unrelate(target uint32) {
 	}
 }
 
+// set gives the entity, alive, the component of the value, replacing the one it has.
+func (w *World) set[T any](entity Entity, c component, value T) {
+	a, row := w.locate(entity)
+	if !a.has(c) {
+		a, row = c.mapping.add(entity)
+	}
+
+	a.set(c, row, value)
+}
+
 // move moves the entity, alive, from the row of the archetype it is in to the other with the values
 // of the components it keeps there, and returns its row there; an entity in the archetype already
 // stays where it is.
@@ -390,21 +397,22 @@ func (w *World) moveAll(from, to *archetype) archetypeRow {
 
 	first := to.appendArchetype(from)
 	for i, entity := range to.entities[first:] {
-		w.entityIndex[entity.index()] = location{archetype: to.id, row: first + archetypeRow(i)}
+		*w.locations.at(entity.index()) = location{archetype: to.id, row: first + archetypeRow(i)}
 	}
 	from.clear()
 
 	return first
 }
 
-// addToArchetype records the archetype and the row of the entity, in a slot new to the world or
-// not.
-func (w *World) addToArchetype(entity Entity, a *archetype, row archetypeRow) {
-	if missing := int(entity.index()) + 1 - len(w.entityIndex); missing > 0 {
-		w.entityIndex = append(w.entityIndex, make([]location, missing)...)
-	}
+// addToArchetype appends the entity, made and in no archetype yet, to the archetype with the zero
+// element of every component, records its location there, and returns its row.
+func (w *World) addToArchetype(entity Entity, a *archetype) archetypeRow {
+	row := archetypeRow(len(a.entities))
 
-	w.entityIndex[entity.index()] = location{archetype: a.id, row: row}
+	a.extend(1)[0] = entity
+	w.locations.set(entity.index(), location{archetype: a.id, row: row})
+
+	return row
 }
 
 // moveFromArchetype appends the entity, from the row of the archetype it comes from, to the other
@@ -413,7 +421,7 @@ func (w *World) addToArchetype(entity Entity, a *archetype, row archetypeRow) {
 func (w *World) moveFromArchetype(entity Entity, from, to *archetype, row archetypeRow) archetypeRow {
 	moved := to.appendRow(entity, from, row)
 
-	w.entityIndex[entity.index()] = location{archetype: to.id, row: moved}
+	*w.locations.at(entity.index()) = location{archetype: to.id, row: moved}
 
 	return moved
 }
@@ -424,24 +432,32 @@ func (w *World) removeFromArchetype(a *archetype, row archetypeRow) {
 	moved, swapped := a.remove(row)
 
 	if swapped {
-		w.entityIndex[moved.index()].row = row
+		w.locations.at(moved.index()).row = row
 	}
 }
 
 // locate returns the archetype of the entity, alive, and its row there.
 func (w *World) locate(entity Entity) (*archetype, archetypeRow) {
-	l := w.entityIndex[entity.index()]
+	l := w.locations.at(entity.index())
 
 	return w.archetypes.list[l.archetype], l.row
 }
 
-// registerComponent returns the component of type T, made an entity of the world the first time.
+// registerComponent returns the component of type T, made the first time an entity of the types
+// of the world, holding the component tag. The tag is a type itself, so the first type made
+// registers it next, and it is the first to hold itself.
 func (w *World) registerComponent[T any]() component {
 	if c, ok := w.lookupComponent[T](); ok {
 		return c
 	}
 
-	return w.components.add[T](w, w.New())
+	entity := w.entities.newComponent()
+	c := w.components.add[T](w, entity)
+
+	tag := w.registerComponent[componentTag]()
+	w.addToArchetype(entity, tag.mapping.with(w.archetypes.empty()))
+
+	return c
 }
 
 // lookupComponent returns the component of type T, and false where the world was never given the
@@ -451,7 +467,7 @@ func (w *World) lookupComponent[T any]() (component, bool) {
 }
 
 // registerPair returns the component of the pair of the relation T and the target, the relation
-// made an entity of the world as registerComponent does, and the pair recorded the first time.
+// made a type as registerComponent makes it, and the pair recorded the first time.
 func (w *World) registerPair[T any](target Entity) component {
 	pair := w.registerComponent[T]().id.pairWith(target)
 	if c, ok := w.components.getPair(pair); ok {
@@ -470,15 +486,6 @@ func (w *World) lookupPair[T any](target Entity) (component, bool) {
 	}
 
 	return w.components.getPair(relation.id.pairWith(target))
-}
-
-// pushPair queues the command of a pair of the target, made only where the target is still alive
-// when its turn comes.
-func (w *World) pushPair[C any, P interface {
-	*C
-	command
-}](target Entity, cmd C) {
-	w.commands.push(pairCommand[C, P]{target: target, command: cmd})
 }
 
 // lock opens a range of a query, which no entity moves under until it closes.

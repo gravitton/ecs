@@ -142,6 +142,12 @@ func (a *archetype) pairs(relation id) []component {
 }
 
 // get returns the element of the component of the entity at the row, nil where the archetype
+// holdsComponents reports whether the entities of the archetype are component types, which share an
+// archetype with no other entity.
+func (a *archetype) holdsComponents() bool {
+	return len(a.entities) > 0 && a.entities[0].isComponent()
+}
+
 // has no such component.
 func (a *archetype) get[T any](c component, row archetypeRow) *T {
 	col, ok := a.lookupColumn[T](c)
