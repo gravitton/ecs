@@ -152,3 +152,21 @@ type removeBatchCommand struct {
 func (r *removeBatchCommand) apply(*World) {
 	r.mapping.removeBatch(r.batch)
 }
+
+// pairCommand is a command of a pair, made only where its target is alive when its turn comes: a
+// pair outlives no target, and the slot of a target ended holds an entity the pair does not name.
+type pairCommand[C any, P interface {
+	*C
+	command
+}] struct {
+	target  Entity
+	command C
+}
+
+func (p *pairCommand[C, P]) apply(w *World) {
+	if !w.Contains(p.target) {
+		return
+	}
+
+	P(&p.command).apply(w)
+}

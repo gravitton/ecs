@@ -13,6 +13,9 @@ type archetypes struct {
 	list []*archetype
 	// index is each archetype by its type: the ids of its components, one after another.
 	index map[string]*archetype
+	// targets is the archetypes that hold a pair of each target, by the index of the target, in
+	// the order made. A target's slot reused gives the same pairs, so its list is kept.
+	targets map[uint32][]*archetype
 
 	// scratch is memory reused from one lookup to the next, holding nothing between them: the key
 	// of a type, and the components of a type joined by with or without.
@@ -57,6 +60,24 @@ func (a *archetypes) without(from *archetype, components []component) *archetype
 	return a.register(a.scratch.components)
 }
 
+// withoutTarget returns the archetype of the components of the archetype but its pairs of the
+// target, found by its type.
+func (a *archetypes) withoutTarget(from *archetype, target uint32) *archetype {
+	a.scratch.components = a.scratch.components[:0]
+	for _, c := range from.components {
+		if !c.id.isPair() || c.id.target() != target {
+			a.scratch.components = append(a.scratch.components, c)
+		}
+	}
+
+	return a.register(a.scratch.components)
+}
+
+// related returns the archetypes that hold a pair of the target, by its index.
+func (a *archetypes) related(target uint32) []*archetype {
+	return a.targets[target]
+}
+
 // register returns the archetype of the components, ordered by their ids, made the first
 // time. The components are read and never kept: an archetype new to the world gets a copy of them.
 func (a *archetypes) register(components []component) *archetype {
@@ -73,8 +94,28 @@ func (a *archetypes) register(components []component) *archetype {
 
 	a.list = append(a.list, created)
 	a.index[string(key)] = created
+	a.addTargets(created)
 
 	return created
+}
+
+// addTargets records the archetype, new to the world, as one that holds a pair of each target its
+// pairs have, once for each target.
+func (a *archetypes) addTargets(created *archetype) {
+	for _, c := range created.components {
+		if !c.id.isPair() {
+			continue
+		}
+
+		if a.targets == nil {
+			a.targets = map[uint32][]*archetype{}
+		}
+
+		target := c.id.target()
+		if list := a.targets[target]; len(list) == 0 || list[len(list)-1] != created {
+			a.targets[target] = append(list, created)
+		}
+	}
 }
 
 // keyOf returns the key of the type of the components in the index: the ids of the components, one

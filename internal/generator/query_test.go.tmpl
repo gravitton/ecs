@@ -65,6 +65,65 @@ func TestQuery{{.N}}_Without(t *testing.T) {
 	})
 }
 
+func TestQuery{{.N}}_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery{{.N}}(ecs.NewQuery{{.N}}[{{.Tested}}](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		idol := w.New()
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery{{.N}}(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery{{.N}}[{{.Tested}}](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery{{.N}}(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery{{.N}}_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery{{.N}}(ecs.NewQuery{{.N}}[{{.Tested}}](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf{{.N}}()
+
+		assert.Equal(t, ecs.NewQuery{{.N}}[{{.Tested}}](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery{{.N}}_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf{{.N}}()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery{{.N}}(ecs.NewQuery{{.N}}[{{.Tested}}](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
 func TestQuery{{.N}}_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf{{.N}}()

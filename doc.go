@@ -19,6 +19,15 @@
 // entity. A mapper, [Mapper1] to [Mapper12], makes an entity with several components, gives them
 // and takes them off in one move, where one Set or Remove at a time moves the entity once for each.
 //
+// A relationship is a pair of a relation, a component type, and a target, an entity: an entity
+// holds a pair of a relation for each target, given by [World.AddPair] or [World.SetPair] with the
+// value of the relation and taken off by [World.RemovePair], and the entities of one pair lie
+// together as those of a component do. A pair names an entity alive: when its target ends, every
+// pair of it is taken off the entities that hold one, and a pair given with a stale target is left
+// out. [Query1.WithPair] narrows a query to the entities that hold the pair of one target, matching
+// none once the target ends, and [Query1.WithRelation] to those that hold a pair of the relation,
+// of any target.
+//
 // A change of many entities at once takes a [Batch], the entities a query matches as the change is
 // made, from [Query1.Batch]: [Mapper1.SetBatch] and [Mapper1.RemoveBatch] move the entities of an
 // archetype together, column by column, [World.DeleteBatch] ends them, and [Mapper1.NewBatch] makes

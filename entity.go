@@ -7,8 +7,8 @@ import "strconv"
 const (
 	// generationShift is the bit the generation of an id starts at, above its index.
 	generationShift = 32
-	// indexMask and generationMask are the bits of the index and of the generation of an id. The
-	// bits above them are left for the flags of an id and the relation of a pair.
+	// indexMask and generationMask are the bits of the index and of the generation of an
+	// entity. A pair keeps the index of its relation in the bits above them instead.
 	indexMask      = 1<<generationShift - 1
 	generationMask = 0xffff << generationShift
 )

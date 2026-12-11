@@ -18,6 +18,14 @@ type World struct {
 	commands commands
 	// locks is the number of ranges of queries open, nested in each other.
 	locks int
+
+	// epoch counts the targets of pairs ended, each of which ends the pairs a query includes, so
+	// a query that includes one refreshes after it.
+	epoch int
+
+	// ended is the indices of the targets a batch deleted, their pairs taken off after it, reused
+	// from one batch to the next.
+	ended []uint32
 }
 
 // location is where the components of an entity lie: the id of its archetype, and its row in the
@@ -81,6 +89,24 @@ func (w *World) Add[T any](entity Entity) {
 	}
 }
 
+// AddPair gives the entity the pair of the relation T and the target, its value the zero value of
+// T, leaving the one it has as it is. An entity holds a pair of a relation for each target. A stale
+// target is left alone as a stale entity is, and the pair is taken off the entity when the target
+// ends, so a pair names an entity alive.
+func (w *World) AddPair[T any](entity, target Entity) {
+	if !w.Contains(entity) || !w.Contains(target) {
+		return
+	}
+
+	c := w.registerPair[T](target)
+
+	if w.isLocked() {
+		w.pushPair(target, addCommand{entity: entity, mapping: c.mapping})
+	} else {
+		c.mapping.add(entity)
+	}
+}
+
 // Get returns the component of type T of the entity, nil where it has none. The component is
 // changed through the pointer until the next change of the world that moves or deletes an entity:
 // an Add or Set of a type an entity lacks, a Remove, a Delete, or a mapper making an entity or
@@ -91,6 +117,23 @@ func (w *World) Get[T any](entity Entity) *T {
 	}
 
 	c, ok := w.lookupComponent[T]()
+	if !ok {
+		return nil
+	}
+
+	a, row := w.locate(entity)
+
+	return a.get[T](c, row)
+}
+
+// GetPair returns the value of the pair of the relation T and the target the entity holds, nil
+// where it holds none, changed through the pointer as one Get returns.
+func (w *World) GetPair[T any](entity, target Entity) *T {
+	if !w.Contains(entity) || !w.Contains(target) {
+		return nil
+	}
+
+	c, ok := w.lookupPair[T](target)
 	if !ok {
 		return nil
 	}
@@ -116,6 +159,22 @@ func (w *World) Has[T any](entity Entity) bool {
 	return a.has(c)
 }
 
+// HasPair reports whether the entity holds the pair of the relation T and the target.
+func (w *World) HasPair[T any](entity, target Entity) bool {
+	if !w.Contains(entity) || !w.Contains(target) {
+		return false
+	}
+
+	c, ok := w.lookupPair[T](target)
+	if !ok {
+		return false
+	}
+
+	a, _ := w.locate(entity)
+
+	return a.has(c)
+}
+
 // Set gives the entity a component of type T of the value, replacing the one it has.
 func (w *World) Set[T any](entity Entity, value T) {
 	if !w.Contains(entity) {
@@ -126,6 +185,22 @@ func (w *World) Set[T any](entity Entity, value T) {
 
 	if w.isLocked() {
 		w.commands.push(setCommand[T]{entity: entity, value: value, component: c})
+	} else {
+		w.set(entity, c, value)
+	}
+}
+
+// SetPair gives the entity the pair of the relation T and the target of the value, replacing the one
+// it has.
+func (w *World) SetPair[T any](entity, target Entity, value T) {
+	if !w.Contains(entity) || !w.Contains(target) {
+		return
+	}
+
+	c := w.registerPair[T](target)
+
+	if w.isLocked() {
+		w.pushPair(target, setCommand[T]{entity: entity, value: value, component: c})
 	} else {
 		w.set(entity, c, value)
 	}
@@ -145,6 +220,25 @@ func (w *World) Remove[T any](entity Entity) {
 
 	if w.isLocked() {
 		w.commands.push(removeCommand{entity: entity, mapping: c.mapping})
+	} else {
+		c.mapping.remove(entity)
+	}
+}
+
+// RemovePair takes the pair of the relation T and the target off the entity, which stays; an entity
+// without it is left alone.
+func (w *World) RemovePair[T any](entity, target Entity) {
+	if !w.Contains(entity) || !w.Contains(target) {
+		return
+	}
+
+	c, ok := w.lookupPair[T](target)
+	if !ok {
+		return
+	}
+
+	if w.isLocked() {
+		w.pushPair(target, removeCommand{entity: entity, mapping: c.mapping})
 	} else {
 		c.mapping.remove(entity)
 	}
@@ -186,8 +280,10 @@ func (w *World) newBatch(a *archetype, count int) archetypeRow {
 	return first
 }
 
-// delete ends the entity, alive, its components with it.
+// delete ends the entity, alive, its components with it, and takes the pairs of it off the
+// entities that hold one first.
 func (w *World) delete(entity Entity) {
+	w.unrelate(entity.index())
 	w.removeFromArchetype(w.locate(entity))
 
 	w.entities.delete(entity)
@@ -203,13 +299,42 @@ func (w *World) set[T any](entity Entity, c component, value T) {
 	a.set(c, row, value)
 }
 
-// deleteBatch ends every entity of the batch, its components with it.
+// deleteBatch ends every entity of the batch, its components with it, and then takes the pairs of
+// those that were targets off the entities that hold one, once no entity of the batch is left to
+// move with them.
 func (w *World) deleteBatch(batch Batch) {
 	for _, a := range batch.archetypes(w) {
 		for _, entity := range a.entities {
 			w.entities.delete(entity)
+			if len(w.archetypes.related(entity.index())) > 0 {
+				w.ended = append(w.ended, entity.index())
+			}
 		}
 		a.clear()
+	}
+
+	for _, target := range w.ended {
+		w.unrelate(target)
+	}
+
+	w.ended = w.ended[:0]
+}
+
+// unrelate takes every pair of the target, by its index, off the entities that hold one, the
+// entities of an archetype moved at once, and counts the end of a target of any pair.
+func (w *World) unrelate(target uint32) {
+	related := w.archetypes.related(target)
+	if len(related) == 0 {
+		return
+	}
+
+	w.epoch++
+	for _, from := range related {
+		if len(from.entities) == 0 {
+			continue
+		}
+
+		w.moveAll(from, w.archetypes.withoutTarget(from, target))
 	}
 }
 
@@ -295,6 +420,37 @@ func (w *World) registerComponent[T any]() component {
 // type, which it does not make an entity.
 func (w *World) lookupComponent[T any]() (component, bool) {
 	return w.components.lookup[T]()
+}
+
+// registerPair returns the component of the pair of the relation T and the target, the relation
+// made an entity of the world as registerComponent does, and the pair recorded the first time.
+func (w *World) registerPair[T any](target Entity) component {
+	pair := w.registerComponent[T]().id.pairWith(target)
+	if c, ok := w.components.getPair(pair); ok {
+		return c
+	}
+
+	return w.components.addPair[T](w, pair)
+}
+
+// lookupPair returns the component of the pair of the relation T and the target, and false where
+// the world was never given the pair, which it does not record.
+func (w *World) lookupPair[T any](target Entity) (component, bool) {
+	relation, ok := w.lookupComponent[T]()
+	if !ok {
+		return component{}, false
+	}
+
+	return w.components.getPair(relation.id.pairWith(target))
+}
+
+// pushPair queues the command of a pair of the target, made only where the target is still alive
+// when its turn comes.
+func (w *World) pushPair[C any, P interface {
+	*C
+	command
+}](target Entity, cmd C) {
+	w.commands.push(pairCommand[C, P]{target: target, command: cmd})
 }
 
 // lock opens a range of a query, which no entity moves under until it closes.

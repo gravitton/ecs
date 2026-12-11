@@ -25,6 +25,7 @@ An entity component system
 
 - **Archetypes** – the entities of one set of components in one table, a typed slice per component.
 - **Queries** – narrowed by `With` and `Without`, ranged by entity or by table, a slice per component.
+- **Relationships** – pairs of a relation and a target, queried as components, gone when the target ends.
 - **Mappers** – an entity made, given or parted from several components in one move.
 - **Batches** – many entities changed or deleted at once, the rows of a table moved together.
 - **Deferred changes** – a change asked while a query is ranged is made when the range ends.
@@ -177,6 +178,26 @@ w.DeleteBatch(all)
 ```
 
 `RemoveBatch` takes components off a batch as `SetBatch` gives them.
+
+### Relationships
+
+A relationship is a pair of a relation, a component type, and a target, an entity: the holder
+holds one pair of a relation for each target, and the holders of one pair lie together as those of
+a component do. A query narrows to one target or to any, and a pair goes when its target does:
+
+```go
+people := ecs.NewMapper1[position](w)
+singer, drummer := people.New(position{}), people.New(position{})
+fans := []ecs.Entity{people.New(position{}), people.New(position{}), people.New(position{})}
+
+w.AddPair[likes](fans[0], singer)
+w.AddPair[likes](fans[1], singer)
+w.AddPair[likes](fans[2], drummer)
+
+ofSinger := ecs.NewQuery1[position](w).WithPair[likes](singer)
+ofAny := ecs.NewQuery1[position](w).WithRelation[likes]()
+w.Delete(singer) // ofSinger ranges no entity, ofAny the fan of the drummer
+```
 
 ### Changes in a range
 

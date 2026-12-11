@@ -63,6 +63,65 @@ func TestQuery1_Without(t *testing.T) {
 	})
 }
 
+func TestQuery1_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf1()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf1()
+		idol := w.New()
+		q := ecs.NewQuery1[componentA](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery1(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf1()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery1[componentA](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery1(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery1_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf1()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf1()
+
+		assert.Equal(t, ecs.NewQuery1[componentA](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery1_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf1()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithoutRelation[likes]()), entities[:1])
+	})
+}
+
 func TestQuery1_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf1()
@@ -371,6 +430,65 @@ func TestQuery2_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery2(q), entities[1:2])
+	})
+}
+
+func TestQuery2_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf2()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf2()
+		idol := w.New()
+		q := ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery2(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf2()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery2(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery2_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf2()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf2()
+
+		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery2_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf2()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -697,6 +815,65 @@ func TestQuery3_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery3(q), entities[1:2])
+	})
+}
+
+func TestQuery3_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf3()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf3()
+		idol := w.New()
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery3(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf3()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery3(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery3_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf3()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf3()
+
+		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery3_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf3()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -1038,6 +1215,65 @@ func TestQuery4_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery4(q), entities[1:2])
+	})
+}
+
+func TestQuery4_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf4()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf4()
+		idol := w.New()
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery4(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf4()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery4(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery4_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf4()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf4()
+
+		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery4_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf4()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -1394,6 +1630,65 @@ func TestQuery5_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery5(q), entities[1:2])
+	})
+}
+
+func TestQuery5_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf5()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf5()
+		idol := w.New()
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery5(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf5()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery5(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery5_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf5()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf5()
+
+		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery5_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf5()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -1765,6 +2060,65 @@ func TestQuery6_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery6(q), entities[1:2])
+	})
+}
+
+func TestQuery6_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf6()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf6()
+		idol := w.New()
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery6(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf6()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery6(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery6_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf6()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf6()
+
+		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery6_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf6()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -2151,6 +2505,65 @@ func TestQuery7_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery7(q), entities[1:2])
+	})
+}
+
+func TestQuery7_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf7()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf7()
+		idol := w.New()
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery7(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf7()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery7(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery7_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf7()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf7()
+
+		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery7_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf7()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -2552,6 +2965,65 @@ func TestQuery8_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery8(q), entities[1:2])
+	})
+}
+
+func TestQuery8_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf8()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf8()
+		idol := w.New()
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery8(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf8()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery8(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery8_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf8()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf8()
+
+		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery8_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf8()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -2968,6 +3440,65 @@ func TestQuery9_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery9(q), entities[1:2])
+	})
+}
+
+func TestQuery9_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf9()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf9()
+		idol := w.New()
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery9(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf9()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery9(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery9_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf9()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf9()
+
+		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery9_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf9()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -3399,6 +3930,65 @@ func TestQuery10_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery10(q), entities[1:2])
+	})
+}
+
+func TestQuery10_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf10()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf10()
+		idol := w.New()
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery10(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf10()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery10(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery10_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf10()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf10()
+
+		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery10_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf10()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -3845,6 +4435,65 @@ func TestQuery11_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery11(q), entities[1:2])
+	})
+}
+
+func TestQuery11_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf11()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf11()
+		idol := w.New()
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery11(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf11()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery11(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery11_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf11()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf11()
+
+		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery11_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf11()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -4306,6 +4955,65 @@ func TestQuery12_Without(t *testing.T) {
 		w.Add[marked](entities[0])
 
 		assert.Equal(t, entitiesOfQuery12(q), entities[1:2])
+	})
+}
+
+func TestQuery12_WithPair(t *testing.T) {
+	t.Run("ranges the entities that hold the pair too", func(t *testing.T) {
+		w, entities := worldOf12()
+		idol := w.New()
+		w.AddPair[likes](entities[1], idol)
+		w.AddPair[likes](entities[0], entities[2])
+
+		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)), entities[1:2])
+	})
+	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
+		w, entities := worldOf12()
+		idol := w.New()
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
+		q.Len()
+		w.AddPair[likes](entities[0], idol)
+
+		assert.Equal(t, entitiesOfQuery12(q), entities[:1])
+	})
+	t.Run("matches no entity once the target ends, its slot reused", func(t *testing.T) {
+		w, entities := worldOf12()
+		idol := w.New()
+		w.AddPair[likes](entities[0], idol)
+		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
+		q.Len()
+		w.Delete(idol)
+		w.AddPair[likes](entities[0], w.New())
+
+		assert.Equal(t, q.Len(), 0)
+		assert.Equal(t, entitiesOfQuery12(q), []ecs.Entity(nil))
+	})
+}
+
+func TestQuery12_WithRelation(t *testing.T) {
+	t.Run("ranges the entities that hold a pair of the relation, of any target", func(t *testing.T) {
+		w, entities := worldOf12()
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[likes](entities[1], w.New())
+		w.AddPair[owes](entities[0], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]()), entities[1:2])
+	})
+	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
+		w, _ := worldOf12()
+
+		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]().Len(), 0)
+	})
+}
+
+func TestQuery12_WithoutRelation(t *testing.T) {
+	t.Run("ranges the entities that hold no pair of the relation", func(t *testing.T) {
+		w, entities := worldOf12()
+		w.AddPair[likes](entities[1], w.New())
+		w.Add[likes](entities[0])
+
+		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 

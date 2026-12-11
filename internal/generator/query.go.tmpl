@@ -41,6 +41,33 @@ func (q *Query{{.N}}[{{.Types}}]) Without[T any]() *Query{{.N}}[{{.Types}}] {
 	return q
 }
 
+// WithPair narrows the query to the entities that hold the pair of the relation T and the target
+// too, and returns it. Once the target ends, the query matches no entity.
+func (q *Query{{.N}}[{{.Types}}]) WithPair[T any](target Entity) *Query{{.N}}[{{.Types}}] {
+	q.filter.with(pairTermFor[T](target))
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// WithRelation narrows the query to the entities that hold a pair of the relation T too, of any
+// target, and returns it.
+func (q *Query{{.N}}[{{.Types}}]) WithRelation[T any]() *Query{{.N}}[{{.Types}}] {
+	q.filter.with(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
+// WithoutRelation narrows the query to the entities that hold no pair of the relation T, and
+// returns it.
+func (q *Query{{.N}}[{{.Types}}]) WithoutRelation[T any]() *Query{{.N}}[{{.Types}}] {
+	q.filter.without(relationTermFor[T]())
+	q.columns = q.columns[:0]
+
+	return q
+}
+
 // Len returns the number of entities the query matches.
 func (q *Query{{.N}}[{{.Types}}]) Len() int {
 	q.refresh()
@@ -143,8 +170,13 @@ func (q *Query{{.N}}[{{.Types}}]) refresh() {
 	}
 }
 
-// update appends the columns of every archetype the query matches that the world made since.
+// update appends the columns of every archetype the query matches that the world made since, all
+// of them forgotten once the target of a pair it holds ends.
 func (q *Query{{.N}}[{{.Types}}]) update() {
+	if q.filter.expire() {
+		q.columns = q.columns[:0]
+	}
+
 	for _, a := range q.filter.refresh() {
 		q.columns = append(q.columns, newColumns{{.N}}[{{.Types}}](a, q.filter.included))
 	}

@@ -190,6 +190,45 @@ func TestWorld_Delete(t *testing.T) {
 
 		assert.Equal(t, w.Len(), 2)
 	})
+	t.Run("takes the pairs of the entity off those that hold one, keeping their components", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, other, idol := w.New(), w.New(), w.New()
+		w.Set(fan, position{X: 1})
+		w.AddPair[likes](fan, idol)
+		w.AddPair[likes](fan, other)
+		w.SetPair(other, idol, owes{Amount: 2})
+		w.Delete(idol)
+		reused := w.New()
+
+		assert.True(t, w.HasPair[likes](fan, other))
+		assert.False(t, w.HasPair[likes](fan, reused))
+		assert.Nil(t, w.GetPair[owes](other, reused))
+		assert.Equal(t, *w.Get[position](fan), position{X: 1})
+	})
+	t.Run("ends an entity that holds a pair of itself", func(t *testing.T) {
+		w := ecs.NewWorld()
+		narcissus, kept := w.New(), w.New()
+		w.AddPair[likes](narcissus, narcissus)
+		w.AddPair[likes](kept, narcissus)
+		w.Delete(narcissus)
+
+		assert.False(t, w.Contains(narcissus))
+		assert.True(t, w.Contains(kept))
+		assert.False(t, w.HasPair[likes](kept, w.New()))
+	})
+	t.Run("takes the pairs of the entity off when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		w.AddPair[likes](fan, idol)
+		for range ecs.NewQuery1[marked](w).All() {
+			w.Delete(idol)
+
+			assert.True(t, w.HasPair[likes](fan, idol))
+		}
+
+		assert.False(t, w.HasPair[likes](fan, w.New()))
+	})
 }
 
 func TestWorld_Add(t *testing.T) {
@@ -251,6 +290,91 @@ func TestWorld_Add(t *testing.T) {
 	})
 }
 
+func TestWorld_AddPair(t *testing.T) {
+	t.Run("gives the entity the pair at its zero value", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.AddPair[owes](fan, idol)
+
+		assert.Equal(t, *w.GetPair[owes](fan, idol), owes{})
+	})
+	t.Run("leaves the pair the entity holds as it is", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.SetPair(fan, idol, owes{Amount: 1})
+		w.AddPair[owes](fan, idol)
+
+		assert.Equal(t, *w.GetPair[owes](fan, idol), owes{Amount: 1})
+	})
+	t.Run("gives a pair of a relation for each target, apart from the component of the relation", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, first, second := w.New(), w.New(), w.New()
+		w.SetPair(fan, first, owes{Amount: 1})
+		w.SetPair(fan, second, owes{Amount: 2})
+		w.Set(fan, owes{Amount: 3})
+
+		assert.Equal(t, *w.GetPair[owes](fan, first), owes{Amount: 1})
+		assert.Equal(t, *w.GetPair[owes](fan, second), owes{Amount: 2})
+		assert.Equal(t, *w.Get[owes](fan), owes{Amount: 3})
+	})
+	t.Run("makes the relation an entity of the world, and the pair none", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, first, second := w.New(), w.New(), w.New()
+		w.AddPair[likes](fan, first)
+		w.AddPair[likes](fan, second)
+
+		assert.Equal(t, w.Len(), 4)
+	})
+	t.Run("leaves a stale handle and the zero Entity alone, as either side", func(t *testing.T) {
+		w := ecs.NewWorld()
+		alive, stale := w.New(), w.New()
+		w.Delete(stale)
+		w.AddPair[likes](stale, alive)
+		w.AddPair[likes](alive, stale)
+		w.AddPair[likes](alive, ecs.Entity{})
+		w.AddPair[likes](ecs.Entity{}, alive)
+
+		assert.Equal(t, w.Len(), 1)
+		assert.False(t, w.HasPair[likes](alive, w.New()))
+	})
+	t.Run("gives the pair when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			w.AddPair[likes](fan, idol)
+
+			assert.False(t, w.HasPair[likes](fan, idol))
+		}
+
+		assert.True(t, w.HasPair[likes](fan, idol))
+	})
+	t.Run("leaves out the pair of a target deleted before its turn", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			w.Delete(idol)
+			w.AddPair[likes](fan, idol)
+		}
+		reused := w.New()
+
+		assert.False(t, w.HasPair[likes](fan, reused))
+		assert.False(t, ecs.NewQuery1[marked](w).WithRelation[likes]().Len() > 0)
+	})
+	t.Run("allocates nothing relating the slot of a target deleted again", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, position{})
+		w.AddPair[likes](fan, idol)
+		assert.Allocates(t, func() {
+			w.Delete(idol)
+			idol = w.New()
+			w.AddPair[likes](fan, idol)
+		}, 0)
+	})
+}
+
 func TestWorld_Get(t *testing.T) {
 	t.Run("changes the component through the pointer", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -305,6 +429,57 @@ func BenchmarkWorld_Get(b *testing.B) {
 	}
 }
 
+func TestWorld_GetPair(t *testing.T) {
+	t.Run("changes the pair through the pointer", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.SetPair(fan, idol, owes{Amount: 1})
+		w.GetPair[owes](fan, idol).Amount = 5
+
+		assert.Equal(t, *w.GetPair[owes](fan, idol), owes{Amount: 5})
+	})
+	t.Run("returns nil where there is no pair", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol, other, stale := w.New(), w.New(), w.New(), w.New()
+		w.SetPair(fan, idol, owes{})
+		w.Delete(stale)
+
+		cases := []struct {
+			name           string
+			entity, target ecs.Entity
+		}{
+			{"an entity without it", other, idol},
+			{"another target", fan, other},
+			{"a stale handle", stale, idol},
+			{"a stale target", fan, stale},
+			{"the zero Entity", ecs.Entity{}, idol},
+			{"the zero Entity as the target", fan, ecs.Entity{}},
+		}
+		for _, c := range cases {
+			t.Run(c.name, func(t *testing.T) {
+				assert.Nil(t, w.GetPair[owes](c.entity, c.target))
+			})
+		}
+	})
+	t.Run("returns nil for a relation or a pair the world was never given, making neither", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.AddPair[owes](idol, fan)
+
+		assert.Nil(t, w.GetPair[likes](fan, idol))
+		assert.Nil(t, w.GetPair[owes](fan, idol))
+		assert.Equal(t, w.Len(), 3)
+	})
+	t.Run("allocates nothing", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.SetPair(fan, idol, owes{})
+		assert.Allocates(t, func() {
+			owesSink = w.GetPair[owes](fan, idol)
+		}, 0)
+	})
+}
+
 func TestWorld_Has(t *testing.T) {
 	t.Run("reports the components the entity has", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -330,6 +505,38 @@ func TestWorld_Has(t *testing.T) {
 		w.Has[position](w.New())
 
 		assert.Equal(t, w.Len(), 1)
+	})
+}
+
+func TestWorld_HasPair(t *testing.T) {
+	t.Run("reports the pairs the entity holds", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol, other := w.New(), w.New(), w.New()
+		w.AddPair[likes](fan, idol)
+
+		assert.True(t, w.HasPair[likes](fan, idol))
+		assert.False(t, w.HasPair[likes](fan, other))
+		assert.False(t, w.HasPair[likes](idol, fan))
+		assert.False(t, w.HasPair[owes](fan, idol))
+	})
+	t.Run("agrees with GetPair", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol, stale := w.New(), w.New(), w.New()
+		w.AddPair[owes](fan, idol)
+		w.AddPair[owes](stale, idol)
+		w.Delete(stale)
+
+		for _, entity := range []ecs.Entity{fan, idol, stale, {}} {
+			for _, target := range []ecs.Entity{fan, idol, stale, {}} {
+				assert.Equal(t, w.HasPair[owes](entity, target), w.GetPair[owes](entity, target) != nil)
+			}
+		}
+	})
+	t.Run("makes no relation an entity of the world", func(t *testing.T) {
+		w := ecs.NewWorld()
+		w.HasPair[likes](w.New(), w.New())
+
+		assert.Equal(t, w.Len(), 2)
 	})
 }
 
@@ -505,6 +712,62 @@ func BenchmarkWorld_Set(b *testing.B) {
 	})
 }
 
+func TestWorld_SetPair(t *testing.T) {
+	t.Run("gives the entity the pair of the value, replacing the one it has", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.SetPair(fan, idol, owes{Amount: 1})
+		w.SetPair(fan, idol, owes{Amount: 2})
+
+		assert.Equal(t, *w.GetPair[owes](fan, idol), owes{Amount: 2})
+	})
+	t.Run("keeps the components and the other pairs of the entity", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, first, second := w.New(), w.New(), w.New()
+		w.Set(fan, position{X: 1})
+		w.AddPair[likes](fan, first)
+		w.SetPair(fan, second, owes{Amount: 2})
+
+		assert.Equal(t, *w.Get[position](fan), position{X: 1})
+		assert.True(t, w.HasPair[likes](fan, first))
+		assert.Equal(t, *w.GetPair[owes](fan, second), owes{Amount: 2})
+	})
+	t.Run("leaves a stale handle and the zero Entity alone, as either side", func(t *testing.T) {
+		w := ecs.NewWorld()
+		alive, stale := w.New(), w.New()
+		w.Delete(stale)
+		w.SetPair(stale, alive, owes{Amount: 1})
+		w.SetPair(alive, stale, owes{Amount: 1})
+		w.SetPair(alive, ecs.Entity{}, owes{Amount: 1})
+
+		assert.Equal(t, w.Len(), 1)
+	})
+	t.Run("gives the pair of the value when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			w.SetPair(fan, idol, owes{Amount: 1})
+			w.SetPair(fan, idol, owes{Amount: 2})
+
+			assert.Nil(t, w.GetPair[owes](fan, idol))
+		}
+
+		assert.Equal(t, *w.GetPair[owes](fan, idol), owes{Amount: 2})
+	})
+	t.Run("leaves out the pair of a target deleted before its turn", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		for range ecs.NewQuery1[marked](w).All() {
+			w.Delete(idol)
+			w.SetPair(fan, idol, owes{Amount: 1})
+		}
+
+		assert.Nil(t, w.GetPair[owes](fan, w.New()))
+	})
+}
+
 func TestWorld_Remove(t *testing.T) {
 	t.Run("takes the component, keeping the others", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -590,6 +853,46 @@ func TestWorld_Remove(t *testing.T) {
 	})
 }
 
+func TestWorld_RemovePair(t *testing.T) {
+	t.Run("takes the pair off, keeping the others", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, first, second := w.New(), w.New(), w.New()
+		w.AddPair[likes](fan, first)
+		w.AddPair[likes](fan, second)
+		w.RemovePair[likes](fan, first)
+
+		assert.False(t, w.HasPair[likes](fan, first))
+		assert.True(t, w.HasPair[likes](fan, second))
+	})
+	t.Run("leaves an entity without it, a stale handle and the zero Entity alone", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol, stale := w.New(), w.New(), w.New()
+		w.AddPair[likes](fan, idol)
+		w.Delete(stale)
+		w.RemovePair[likes](idol, fan)
+		w.RemovePair[likes](stale, idol)
+		w.RemovePair[likes](fan, stale)
+		w.RemovePair[likes](fan, ecs.Entity{})
+		w.RemovePair[owes](fan, idol)
+
+		assert.True(t, w.HasPair[likes](fan, idol))
+		assert.Equal(t, w.Len(), 3)
+	})
+	t.Run("takes the pair off when the range ends", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol := w.New(), w.New()
+		w.Set(fan, marked{})
+		w.AddPair[likes](fan, idol)
+		for range ecs.NewQuery1[marked](w).All() {
+			w.RemovePair[likes](fan, idol)
+
+			assert.True(t, w.HasPair[likes](fan, idol))
+		}
+
+		assert.False(t, w.HasPair[likes](fan, idol))
+	})
+}
+
 func TestWorld_DeleteBatch(t *testing.T) {
 	t.Run("ends the entities of the batch alone", func(t *testing.T) {
 		w := ecs.NewWorld()
@@ -647,6 +950,46 @@ func TestWorld_DeleteBatch(t *testing.T) {
 
 		assert.Equal(t, w.Len(), 2)
 	})
+	t.Run("takes the pairs of the entities off those that hold one", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan, idol, other := w.New(), w.New(), w.New()
+		w.Set(idol, marked{})
+		w.Set(fan, position{X: 1})
+		w.AddPair[likes](fan, idol)
+		w.AddPair[likes](fan, other)
+		w.AddPair[likes](idol, idol)
+		w.DeleteBatch(ecs.NewQuery1[marked](w).Batch())
+		reused := w.New()
+
+		assert.False(t, w.HasPair[likes](fan, reused))
+		assert.True(t, w.HasPair[likes](fan, other))
+		assert.Equal(t, *w.Get[position](fan), position{X: 1})
+	})
+	t.Run("agrees with Delete of each entity, pairs included", func(t *testing.T) {
+		w, alone := ecs.NewWorld(), ecs.NewWorld()
+		made, each := related(w), related(alone)
+		w.DeleteBatch(ecs.NewQuery1[marked](w).Batch())
+		for _, entity := range each[:2] {
+			alone.Delete(entity)
+		}
+
+		assert.Equal(t, w.Len(), alone.Len())
+		assert.Equal(t, ecs.NewQuery1[position](w).WithRelation[likes]().Len(), ecs.NewQuery1[position](alone).WithRelation[likes]().Len())
+		assert.Equal(t, w.HasPair[likes](made[2], made[3]), alone.HasPair[likes](each[2], each[3]))
+	})
+	t.Run("allocates nothing taking off the pairs of targets deleted again", func(t *testing.T) {
+		w := ecs.NewWorld()
+		fan := w.New()
+		w.Set(fan, position{})
+		idols := ecs.NewMapper1[marked](w)
+		batch := ecs.NewQuery1[marked](w).Batch()
+		assert.Allocates(t, func() {
+			first, second := idols.New(marked{}), idols.New(marked{})
+			w.AddPair[likes](fan, first)
+			w.AddPair[likes](fan, second)
+			w.DeleteBatch(batch)
+		}, 0)
+	})
 	t.Run("panics for a batch of another world", func(t *testing.T) {
 		w, other := ecs.NewWorld(), ecs.NewWorld()
 		assert.PanicsWith(t, func() {
@@ -700,6 +1043,7 @@ func TestWorld_Len(t *testing.T) {
 func FuzzWorld(f *testing.F) {
 	f.Add([]byte{0, 0, 2, 0, 6, 0, 0, 1, 2, 1, 3, 0, 1, 0, 4, 1, 7, 1, 5, 1, 8, 0})
 	f.Add([]byte{0, 0, 0, 0, 0, 0, 8, 0, 2, 1, 2, 2, 1, 1, 0, 0, 6, 2, 3, 0, 8, 1})
+	f.Add([]byte{0, 0, 0, 0, 0, 0, 9, 16, 9, 32, 9, 1, 1, 1, 0, 0, 9, 33, 10, 16, 1, 2, 9, 2})
 	f.Fuzz(func(t *testing.T, script []byte) {
 		w, m := ecs.NewWorld(), newModel()
 		for i := 0; i+1 < len(script); i += 2 {
@@ -741,6 +1085,17 @@ func ExampleWorld_Add() {
 	// Output: true {1 0}
 }
 
+func ExampleWorld_AddPair() {
+	w := ecs.NewWorld()
+	fan, singer, drummer := w.New(), w.New(), w.New()
+	w.AddPair[likes](fan, singer)
+	w.AddPair[likes](fan, drummer)
+	w.Delete(singer)
+
+	fmt.Println(w.HasPair[likes](fan, singer), w.HasPair[likes](fan, drummer))
+	// Output: false true
+}
+
 func ExampleWorld_Get() {
 	w := ecs.NewWorld()
 	rock, star := w.New(), w.New()
@@ -749,6 +1104,16 @@ func ExampleWorld_Get() {
 
 	fmt.Println(*w.Get[position](rock), w.Get[position](star))
 	// Output: {1 5} <nil>
+}
+
+func ExampleWorld_GetPair() {
+	w := ecs.NewWorld()
+	borrower, lender := w.New(), w.New()
+	w.SetPair(borrower, lender, owes{Amount: 5})
+	w.GetPair[owes](borrower, lender).Amount -= 2
+
+	fmt.Println(*w.GetPair[owes](borrower, lender), w.GetPair[owes](lender, borrower))
+	// Output: {3} <nil>
 }
 
 func ExampleWorld_Has() {
@@ -807,6 +1172,9 @@ func assertModel(t *testing.T, w *ecs.World, m *model) {
 			assert.Equal(t, *got, speed, name)
 		}
 		assert.Equal(t, w.Has[marked](entity), m.marks[entity], name)
+		for _, target := range m.made {
+			assert.Equal(t, w.HasPair[likes](entity, target), m.likes[[2]ecs.Entity{entity, target}], name, target.String()+": ")
+		}
 	}
 }
 
@@ -837,11 +1205,14 @@ func scripted() []ecs.Entity {
 	return made
 }
 
-// position, velocity and marked are components: two of numbers and one of no size.
+// position, velocity and marked are components: two of numbers and one of no size. likes and
+// owes are relations: one of no size and one of a number.
 type (
 	position struct{ X, Y float64 }
 	velocity struct{ X, Y float64 }
 	marked   struct{}
+	likes    struct{}
+	owes     struct{ Amount int }
 )
 
 // crowd returns a world of the number of entities, each with a position and a velocity, and the
@@ -865,6 +1236,23 @@ func crowdIn(w *ecs.World, count int) []ecs.Entity {
 	return entities
 }
 
+// related returns four entities of the world: the first two marked, each liked by the two after
+// them, and the third liking the fourth, all with a position.
+func related(w *ecs.World) []ecs.Entity {
+	entities := []ecs.Entity{w.New(), w.New(), w.New(), w.New()}
+	for i, entity := range entities {
+		w.Set(entity, position{X: float64(i)})
+	}
+	for _, entity := range entities[:2] {
+		w.Add[marked](entity)
+		w.AddPair[likes](entities[2], entity)
+		w.AddPair[likes](entities[3], entity)
+	}
+	w.AddPair[likes](entities[2], entities[3])
+
+	return entities
+}
+
 // model is what a world holds by a plain reckoning: the entities made, the components of those
 // alive and the component types the world was given.
 type model struct {
@@ -873,6 +1261,7 @@ type model struct {
 	positions map[ecs.Entity]position
 	speeds    map[ecs.Entity]velocity
 	marks     map[ecs.Entity]bool
+	likes     map[[2]ecs.Entity]bool
 	given     map[string]bool
 }
 
@@ -883,14 +1272,15 @@ func newModel() *model {
 		positions: map[ecs.Entity]position{},
 		speeds:    map[ecs.Entity]velocity{},
 		marks:     map[ecs.Entity]bool{},
+		likes:     map[[2]ecs.Entity]bool{},
 		given:     map[string]bool{},
 	}
 }
 
 // apply makes the change of the operation to the entity at the pick, on the world and on the
-// model, a component set to the value.
+// model, a component set to the value, and a pair given to the target the high bits pick.
 func (m *model) apply(w *ecs.World, operation, pick byte, value float64) {
-	if operation%9 == 0 || len(m.made) == 0 {
+	if operation%11 == 0 || len(m.made) == 0 {
 		entity := w.New()
 		m.made = append(m.made, entity)
 		m.alive[entity] = true
@@ -898,13 +1288,19 @@ func (m *model) apply(w *ecs.World, operation, pick byte, value float64) {
 	}
 
 	entity := m.made[int(pick)%len(m.made)]
-	switch operation % 9 {
+	target := m.made[int(pick>>4)%len(m.made)]
+	switch operation % 11 {
 	case 1:
 		w.Delete(entity)
 		delete(m.alive, entity)
 		delete(m.positions, entity)
 		delete(m.speeds, entity)
 		delete(m.marks, entity)
+		for pair := range m.likes {
+			if pair[0] == entity || pair[1] == entity {
+				delete(m.likes, pair)
+			}
+		}
 	case 2:
 		w.Set(entity, position{X: value})
 		if m.set(entity, "position") {
@@ -934,6 +1330,14 @@ func (m *model) apply(w *ecs.World, operation, pick byte, value float64) {
 		if _, ok := m.positions[entity]; !ok && m.set(entity, "position") {
 			m.positions[entity] = position{}
 		}
+	case 9:
+		w.AddPair[likes](entity, target)
+		if m.alive[target] && m.set(entity, "likes") {
+			m.likes[[2]ecs.Entity{entity, target}] = true
+		}
+	case 10:
+		w.RemovePair[likes](entity, target)
+		delete(m.likes, [2]ecs.Entity{entity, target})
 	}
 }
 
@@ -961,7 +1365,7 @@ func (m *model) set(entity ecs.Entity, kind string) bool {
 }
 
 // anchored returns a world of one entity with every component of the model, and the model of it,
-// which holds the entity alive and every type given, and never picks it. The entity is the one a
+// which holds the entity alive and every type given, the relation among them, and never picks it. The entity is the one a
 // query of the marked ranges and the one a query of the positions of those not marked leaves out.
 func anchored() (*ecs.World, *model) {
 	w, m := ecs.NewWorld(), newModel()
@@ -969,13 +1373,18 @@ func anchored() (*ecs.World, *model) {
 	w.Set(anchor, position{})
 	w.Set(anchor, velocity{})
 	w.Add[marked](anchor)
+	w.AddPair[likes](anchor, anchor)
+	w.RemovePair[likes](anchor, anchor)
 	m.alive[anchor] = true
-	for _, kind := range []string{"position", "velocity", "marked"} {
+	for _, kind := range []string{"position", "velocity", "marked", "likes"} {
 		m.given[kind] = true
 	}
 
 	return w, m
 }
 
-// positionSink keeps the results of the runs measured.
-var positionSink *position
+// positionSink and owesSink keep the results of the runs measured.
+var (
+	positionSink *position
+	owesSink     *owes
+)

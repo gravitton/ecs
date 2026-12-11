@@ -117,9 +117,17 @@ func (a *archetype) clear() {
 
 // has reports whether the entities of the archetype have the component.
 func (a *archetype) has(c component) bool {
-	_, ok := a.search(c)
+	_, ok := a.search(c.id)
 
 	return ok
+}
+
+// hasPairs reports whether the entities of the archetype have a pair of the relation of the id, of
+// any target. The pairs of a relation lie together, from the place its pair of no target would take.
+func (a *archetype) hasPairs(relation id) bool {
+	at, _ := a.search(relation.pairWith(Entity{}))
+
+	return at < len(a.components) && a.components[at].id.isPairOf(relation)
 }
 
 // get returns the element of the component of the entity at the row, nil where the archetype
@@ -150,7 +158,7 @@ func (a *archetype) fill[T any](c component, first archetypeRow, value T) {
 // lookupColumn returns the column of the component, of type T, and false where the archetype has
 // none.
 func (a *archetype) lookupColumn[T any](c component) (*typedColumn[T], bool) {
-	col, ok := a.search(c)
+	col, ok := a.search(c.id)
 	if !ok {
 		return nil, false
 	}
@@ -158,13 +166,13 @@ func (a *archetype) lookupColumn[T any](c component) (*typedColumn[T], bool) {
 	return a.columns[col].(*typedColumn[T]), true
 }
 
-// search returns the column of the component in the archetype, found among its components, which
-// are ordered by their ids as the columns are, and false where the archetype has none, the column
-// it would take then.
-func (a *archetype) search(c component) (int, bool) {
+// search returns the column of the component of the id in the archetype, found among its
+// components, which are ordered by their ids as the columns are, and false where the archetype has
+// none, the column it would take then.
+func (a *archetype) search(id id) (int, bool) {
 	for i, other := range a.components {
-		if other.id >= c.id {
-			return i, other.id == c.id
+		if other.id >= id {
+			return i, other.id == id
 		}
 	}
 
