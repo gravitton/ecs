@@ -6,16 +6,21 @@ package main
 import (
 	"bytes"
 	"embed"
+	"fmt"
 	"go/format"
-	"log/slog"
 	"os"
 	"strconv"
 	"strings"
 	"text/template"
+	"unicode/utf8"
 )
 
-// maxArity is the most components of a query or a mapper.
-const maxArity = 12
+const (
+	// maxArity is the most components of a query or a mapper.
+	maxArity = 12
+	// width is the most columns of a line of a comment at the top level.
+	width = 100
+)
 
 // sources is the templates of the files written, each named for its file with ".tmpl" after.
 //
@@ -27,10 +32,11 @@ var templates = template.Must(template.New("").
 	Funcs(template.FuncMap{"lower": strings.ToLower}).
 	ParseFS(sources, "*.go.tmpl"))
 
+// main writes every file into the working directory. It panics where it is not run through go
+// generate in ecs, or where a file cannot be written.
 func main() {
 	if pkg := os.Getenv("GOPACKAGE"); pkg != "ecs" {
-		slog.Error("generate: run through go generate in ecs", "package", pkg)
-		os.Exit(1)
+		panic(fmt.Errorf("generator: run through go generate in ecs, not in package %q", pkg))
 	}
 
 	for _, file := range files() {
@@ -39,8 +45,7 @@ func main() {
 			err = os.WriteFile(file, source, 0o644)
 		}
 		if err != nil {
-			slog.Error("generate", "file", file, "err", err)
-			os.Exit(1)
+			panic(fmt.Errorf("generator: %s: %w", file, err))
 		}
 	}
 }
@@ -50,14 +55,40 @@ func files() []string {
 	return []string{"query.go", "query_test.go", "mapper.go", "mapper_test.go"}
 }
 
-// render returns the source of the file, formatted, its template executed with every arity.
+// render returns the source of the file, formatted, its template executed with every arity, and an
+// error for a file of no template.
 func render(file string) ([]byte, error) {
 	var source bytes.Buffer
 	if err := templates.ExecuteTemplate(&source, file+".tmpl", generationOf(maxArity)); err != nil {
 		return nil, err
 	}
 
-	return format.Source(source.Bytes())
+	return formatted(source.Bytes())
+}
+
+// formatted returns the source formatted, each paragraph of a comment at the top level wrapped anew
+// at the width, since the names a template puts in a line set its length, and an error for a source
+// that is no Go.
+func formatted(source []byte) ([]byte, error) {
+	source, err := format.Source(source)
+	if err != nil {
+		return nil, err
+	}
+
+	var lines []string
+	var words paragraph
+	for _, line := range strings.Split(string(source), "\n") {
+		if text, ok := strings.CutPrefix(line, "// "); ok {
+			words = append(words, strings.Fields(text)...)
+			continue
+		}
+
+		lines = words.appendWrapped(lines)
+		words = words[:0]
+		lines = append(lines, line)
+	}
+
+	return []byte(strings.Join(lines, "\n")), nil
 }
 
 // generation is what the templates are executed with: the arities of one to the most components.
@@ -157,4 +188,26 @@ func (a arity) Tested() string {
 	}
 
 	return strings.Join(tested, ", ")
+}
+
+// paragraph is the words of a paragraph of a comment at the top level, in their order.
+type paragraph []string
+
+// appendWrapped appends the lines of the paragraph to dst, each holding as many words as the width
+// lets it, and returns the extended slice; an empty paragraph appends none.
+func (p paragraph) appendWrapped(dst []string) []string {
+	if len(p) == 0 {
+		return dst
+	}
+
+	line := "//"
+	for _, word := range p {
+		if line != "//" && utf8.RuneCountInString(line)+1+utf8.RuneCountInString(word) > width {
+			dst = append(dst, line)
+			line = "//"
+		}
+		line += " " + word
+	}
+
+	return append(dst, line)
 }

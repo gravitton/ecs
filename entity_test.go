@@ -6,15 +6,15 @@ import (
 	"testing"
 
 	"github.com/gravitton/assert"
-	"github.com/gravitton/ecs"
+	. "github.com/gravitton/ecs"
 )
 
 func TestEntity(t *testing.T) {
 	t.Run("is plain data of 64 bits", func(t *testing.T) {
-		assert.Equal(t, binary.Size(ecs.Entity{}), 8)
+		assert.Equal(t, binary.Size(Entity{}), 8)
 	})
 	t.Run("differs from another generation of its slot", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		deleted := w.New()
 		w.Delete(deleted)
 		reused := w.New()
@@ -25,35 +25,35 @@ func TestEntity(t *testing.T) {
 
 func TestEntity_IsZero(t *testing.T) {
 	t.Run("holds for the zero Entity alone", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		first := w.New()
 		w.Delete(first)
 
-		assert.True(t, ecs.Entity{}.IsZero())
+		assert.True(t, Entity{}.IsZero())
 		assert.False(t, first.IsZero())
 		assert.False(t, w.New().IsZero())
 	})
 	t.Run("agrees with equality to the zero Entity", func(t *testing.T) {
-		w := ecs.NewWorld()
-		for _, entity := range []ecs.Entity{{}, w.New(), w.New()} {
-			assert.Equal(t, entity.IsZero(), entity == ecs.Entity{})
+		w := NewWorld()
+		for _, entity := range []Entity{{}, w.New(), w.New()} {
+			assert.Equal(t, entity.IsZero(), entity == Entity{})
 		}
 	})
 }
 
 func TestEntity_String(t *testing.T) {
 	t.Run("is the index and the generation of the slot", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		first, second := w.New(), w.New()
 		w.Delete(first)
 		reused := w.New()
 
 		cases := []struct {
 			name     string
-			entity   ecs.Entity
+			entity   Entity
 			expected string
 		}{
-			{"the zero Entity", ecs.Entity{}, "0v0"},
+			{"the zero Entity", Entity{}, "0v0"},
 			{"the first entity", first, "1v0"},
 			{"the second entity", second, "2v0"},
 			{"an entity in a slot reused", reused, "1v1"},
@@ -65,7 +65,7 @@ func TestEntity_String(t *testing.T) {
 		}
 	})
 	t.Run("differs for every generation of a slot until it wraps", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		entity := w.New()
 		printed := map[string]bool{}
 		for range generations {
@@ -80,11 +80,11 @@ func TestEntity_String(t *testing.T) {
 }
 
 func ExampleEntity_String() {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	first, second := w.New(), w.New()
 	w.Delete(first)
 	reused := w.New()
 
-	fmt.Println(first, second, reused, ecs.Entity{})
+	fmt.Println(first, second, reused, Entity{})
 	// Output: 1v0 2v0 1v1 0v0
 }

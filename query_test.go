@@ -7,23 +7,23 @@ import (
 	"testing"
 
 	"github.com/gravitton/assert"
-	"github.com/gravitton/ecs"
+	. "github.com/gravitton/ecs"
 )
 
 func TestNewQuery1(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery1[componentA](w)
+		w := NewWorld()
+		NewQuery1[componentA](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery1[componentA](w)
+		w := NewWorld()
+		q := NewQuery1[componentA](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery1(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery1(q), []Entity{entity})
 	})
 }
 
@@ -32,12 +32,12 @@ func TestQuery1_With(t *testing.T) {
 		w, entities := worldOf1()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery1(NewQuery1[componentA](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf1()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery1(q.With[marked]()), entities[1:2])
@@ -49,11 +49,11 @@ func TestQuery1_Without(t *testing.T) {
 		w, entities := worldOf1()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery1(NewQuery1[componentA](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery1[componentA](w)
+		w := NewWorld()
+		q := NewQuery1[componentA](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld1(w)
@@ -70,12 +70,12 @@ func TestQuery1_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery1(NewQuery1[componentA](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf1()
 		idol := w.New()
-		q := ecs.NewQuery1[componentA](w).WithPair[likes](idol)
+		q := NewQuery1[componentA](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -85,13 +85,13 @@ func TestQuery1_WithPair(t *testing.T) {
 		w, entities := worldOf1()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery1[componentA](w).WithPair[likes](idol)
+		q := NewQuery1[componentA](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery1(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery1(q), []Entity(nil))
 	})
 }
 
@@ -103,12 +103,12 @@ func TestQuery1_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery1(NewQuery1[componentA](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf1()
 
-		assert.Equal(t, ecs.NewQuery1[componentA](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery1[componentA](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -118,7 +118,7 @@ func TestQuery1_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery1(ecs.NewQuery1[componentA](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery1(NewQuery1[componentA](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -127,7 +127,7 @@ func TestQuery1_Pair(t *testing.T) {
 		w, entities := worldOf1()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery1[componentA](w).Pair[componentA](target)
+		q := NewQuery1[componentA](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a := row.Get()
@@ -141,7 +141,7 @@ func TestQuery1_Pair(t *testing.T) {
 		w, entities := worldOf1()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery1[componentA](w).Pair[componentA](target)
+		q := NewQuery1[componentA](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -149,15 +149,15 @@ func TestQuery1_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery1[componentA](w).Pair[marked](w.New())
+			NewQuery1[componentA](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery1[componentA](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery1[componentA](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -166,7 +166,7 @@ func TestQuery1_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf1()
 
-		assert.Equal(t, pairsOfQuery1(ecs.NewQuery1[componentA](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery1(NewQuery1[componentA](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -174,7 +174,7 @@ func TestQuery1_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf1()
-		q := ecs.NewQuery1[componentA](w).Pairs[componentA]()
+		q := NewQuery1[componentA](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a := table.Get()
@@ -187,18 +187,18 @@ func TestQuery1_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf1()
-		a := ecs.NewQuery1[componentA](w).Pairs[componentA]().Get(entities[0])
+		a := NewQuery1[componentA](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf1()
 
-		assert.Equal(t, ecs.NewQuery1[componentA](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery1[componentA](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf1()
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -208,7 +208,7 @@ func TestQuery1_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf1()
-		q := ecs.NewQuery1[componentA](w).Pairs[componentA]()
+		q := NewQuery1[componentA](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -216,9 +216,9 @@ func TestQuery1_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery1[componentA](w).Pairs[marked]()
+			NewQuery1[componentA](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -227,13 +227,13 @@ func TestQuery1_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf1()
 
-		assert.Equal(t, ecs.NewQuery1[componentA](w).Len(), 2)
+		assert.Equal(t, NewQuery1[componentA](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf1()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery1(q)))
 	})
@@ -242,7 +242,7 @@ func TestQuery1_Len(t *testing.T) {
 func TestQuery1_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf1()
-		a := ecs.NewQuery1[componentA](w).Get(entities[1])
+		a := NewQuery1[componentA](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 	})
 	t.Run("returns nil where the query does not match", func(t *testing.T) {
@@ -250,16 +250,16 @@ func TestQuery1_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery1[componentA](w).Without[marked]()
+		q := NewQuery1[componentA](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a := q.Get(entity)
 			assert.Nil(t, a)
 		}
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf1()
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		for row := range q.All() {
 			a := row.Get()
 			a2 := q.Get(row.Entity())
@@ -267,8 +267,8 @@ func TestQuery1_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery1[componentA](w)
+		w := NewWorld()
+		q := NewQuery1[componentA](w)
 		q.Len()
 		entities := fillWorld1(w)
 		a := q.Get(entities[0])
@@ -277,7 +277,7 @@ func TestQuery1_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf1()
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		assert.Allocates(t, func() {
 			a := q.Get(entities[1])
 			valueSink = a.Value
@@ -287,7 +287,7 @@ func TestQuery1_Get(t *testing.T) {
 
 func BenchmarkQuery1_Get(b *testing.B) {
 	w, entities := worldOf1()
-	q := ecs.NewQuery1[componentA](w)
+	q := NewQuery1[componentA](w)
 	for i := 0; b.Loop(); i++ {
 		a := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -298,7 +298,7 @@ func TestQuery1_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf1()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery1[componentA](w).All() {
+		for row := range NewQuery1[componentA](w).All() {
 			a := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -309,7 +309,7 @@ func TestQuery1_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf1()
-		for row := range ecs.NewQuery1[componentA](w).All() {
+		for row := range NewQuery1[componentA](w).All() {
 			a := row.Get()
 			a.Value += 10
 		}
@@ -317,8 +317,8 @@ func TestQuery1_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf1()
-		m := ecs.NewMapper1[componentA](w)
-		q := ecs.NewQuery1[componentA](w)
+		m := NewMapper1[componentA](w)
+		q := NewQuery1[componentA](w)
 		for row := range q.All() {
 			a := row.Get()
 			for range 64 {
@@ -334,7 +334,7 @@ func TestQuery1_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf1()
 		count := 0
-		for range ecs.NewQuery1[componentA](w).All() {
+		for range NewQuery1[componentA](w).All() {
 			count++
 			break
 		}
@@ -343,7 +343,7 @@ func TestQuery1_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf1()
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -354,12 +354,12 @@ func TestQuery1_All(t *testing.T) {
 }
 
 func BenchmarkQuery1_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 	}
-	q := ecs.NewQuery1[componentA](w)
+	q := NewQuery1[componentA](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a := row.Get()
@@ -371,8 +371,8 @@ func BenchmarkQuery1_All(b *testing.B) {
 func TestQuery1_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf1()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery1[componentA](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery1[componentA](w).Tables() {
 			a := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -386,8 +386,8 @@ func TestQuery1_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf1()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery1[componentA](w)
-		var ranged []ecs.Entity
+		q := NewQuery1[componentA](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -396,7 +396,7 @@ func TestQuery1_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf1()
-		for table := range ecs.NewQuery1[componentA](w).Tables() {
+		for table := range NewQuery1[componentA](w).Tables() {
 			a := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -409,7 +409,7 @@ func TestQuery1_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery1[componentA](w).Tables() {
+		for range NewQuery1[componentA](w).Tables() {
 			count++
 		}
 
@@ -421,7 +421,7 @@ func TestQuery1_Tables(t *testing.T) {
 		w.Set(tagged, marked{})
 		w.Set(tagged, componentA{})
 		count := 0
-		for range ecs.NewQuery1[componentA](w).Tables() {
+		for range NewQuery1[componentA](w).Tables() {
 			count++
 			break
 		}
@@ -430,7 +430,7 @@ func TestQuery1_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf1()
-		for range ecs.NewQuery1[componentA](w).Tables() {
+		for range NewQuery1[componentA](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -440,7 +440,7 @@ func TestQuery1_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf1()
-		q := ecs.NewQuery1[componentA](w)
+		q := NewQuery1[componentA](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -451,12 +451,12 @@ func TestQuery1_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery1_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 	}
-	q := ecs.NewQuery1[componentA](w)
+	q := NewQuery1[componentA](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a := table.Get()
@@ -469,8 +469,8 @@ func BenchmarkQuery1_Tables(b *testing.B) {
 
 func TestQuery1_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery1[componentA](w).Batch()
+		w := NewWorld()
+		batch := NewQuery1[componentA](w).Batch()
 		entities := fillWorld1(w)
 		w.DeleteBatch(batch)
 
@@ -482,19 +482,19 @@ func TestQuery1_Batch(t *testing.T) {
 
 func TestNewQuery2(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery2[componentA, componentB](w)
+		w := NewWorld()
+		NewQuery2[componentA, componentB](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		w := NewWorld()
+		q := NewQuery2[componentA, componentB](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery2(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery2(q), []Entity{entity})
 	})
 }
 
@@ -503,12 +503,12 @@ func TestQuery2_With(t *testing.T) {
 		w, entities := worldOf2()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery2(NewQuery2[componentA, componentB](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf2()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery2(q.With[marked]()), entities[1:2])
@@ -520,11 +520,11 @@ func TestQuery2_Without(t *testing.T) {
 		w, entities := worldOf2()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery2(NewQuery2[componentA, componentB](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		w := NewWorld()
+		q := NewQuery2[componentA, componentB](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld2(w)
@@ -541,12 +541,12 @@ func TestQuery2_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery2(NewQuery2[componentA, componentB](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf2()
 		idol := w.New()
-		q := ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)
+		q := NewQuery2[componentA, componentB](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -556,13 +556,13 @@ func TestQuery2_WithPair(t *testing.T) {
 		w, entities := worldOf2()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery2[componentA, componentB](w).WithPair[likes](idol)
+		q := NewQuery2[componentA, componentB](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery2(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery2(q), []Entity(nil))
 	})
 }
 
@@ -574,12 +574,12 @@ func TestQuery2_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery2(NewQuery2[componentA, componentB](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf2()
 
-		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery2[componentA, componentB](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -589,7 +589,7 @@ func TestQuery2_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery2(ecs.NewQuery2[componentA, componentB](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery2(NewQuery2[componentA, componentB](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -598,7 +598,7 @@ func TestQuery2_Pair(t *testing.T) {
 		w, entities := worldOf2()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery2[componentA, componentB](w).Pair[componentA](target)
+		q := NewQuery2[componentA, componentB](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _ := row.Get()
@@ -612,7 +612,7 @@ func TestQuery2_Pair(t *testing.T) {
 		w, entities := worldOf2()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery2[componentA, componentB](w).Pair[componentA](target)
+		q := NewQuery2[componentA, componentB](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -620,15 +620,15 @@ func TestQuery2_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery2[componentA, componentB](w).Pair[marked](w.New())
+			NewQuery2[componentA, componentB](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery2[componentA, componentB](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery2[componentA, componentB](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -637,7 +637,7 @@ func TestQuery2_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf2()
 
-		assert.Equal(t, pairsOfQuery2(ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery2(NewQuery2[componentA, componentB](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -645,7 +645,7 @@ func TestQuery2_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()
+		q := NewQuery2[componentA, componentB](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _ := table.Get()
@@ -658,18 +658,18 @@ func TestQuery2_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf2()
-		a, _ := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Get(entities[0])
+		a, _ := NewQuery2[componentA, componentB](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf2()
 
-		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery2[componentA, componentB](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -679,7 +679,7 @@ func TestQuery2_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]()
+		q := NewQuery2[componentA, componentB](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -687,15 +687,15 @@ func TestQuery2_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery2[componentA, componentB](w).Pairs[componentA]().Pairs[componentB]()
+			NewQuery2[componentA, componentB](w).Pairs[componentA]().Pairs[componentB]()
 		}, "ecs: second wildcard of a query: ecs_test.componentB")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery2[componentA, componentB](w).Pairs[marked]()
+			NewQuery2[componentA, componentB](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -704,13 +704,13 @@ func TestQuery2_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf2()
 
-		assert.Equal(t, ecs.NewQuery2[componentA, componentB](w).Len(), 2)
+		assert.Equal(t, NewQuery2[componentA, componentB](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf2()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery2(q)))
 	})
@@ -719,7 +719,7 @@ func TestQuery2_Len(t *testing.T) {
 func TestQuery2_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf2()
-		a, b := ecs.NewQuery2[componentA, componentB](w).Get(entities[1])
+		a, b := NewQuery2[componentA, componentB](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 	})
@@ -728,9 +728,9 @@ func TestQuery2_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery2[componentA, componentB](w).Without[marked]()
+		q := NewQuery2[componentA, componentB](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -738,7 +738,7 @@ func TestQuery2_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		for row := range q.All() {
 			a, b := row.Get()
 			a2, b2 := q.Get(row.Entity())
@@ -747,8 +747,8 @@ func TestQuery2_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		w := NewWorld()
+		q := NewQuery2[componentA, componentB](w)
 		q.Len()
 		entities := fillWorld2(w)
 		a, _ := q.Get(entities[0])
@@ -757,7 +757,7 @@ func TestQuery2_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		assert.Allocates(t, func() {
 			a, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -767,7 +767,7 @@ func TestQuery2_Get(t *testing.T) {
 
 func BenchmarkQuery2_Get(b *testing.B) {
 	w, entities := worldOf2()
-	q := ecs.NewQuery2[componentA, componentB](w)
+	q := NewQuery2[componentA, componentB](w)
 	for i := 0; b.Loop(); i++ {
 		a, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -778,7 +778,7 @@ func TestQuery2_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf2()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery2[componentA, componentB](w).All() {
+		for row := range NewQuery2[componentA, componentB](w).All() {
 			a, b := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -790,7 +790,7 @@ func TestQuery2_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf2()
-		for row := range ecs.NewQuery2[componentA, componentB](w).All() {
+		for row := range NewQuery2[componentA, componentB](w).All() {
 			a, b := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -800,8 +800,8 @@ func TestQuery2_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf2()
-		m := ecs.NewMapper2[componentA, componentB](w)
-		q := ecs.NewQuery2[componentA, componentB](w)
+		m := NewMapper2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		for row := range q.All() {
 			a, b := row.Get()
 			for range 64 {
@@ -819,7 +819,7 @@ func TestQuery2_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf2()
 		count := 0
-		for range ecs.NewQuery2[componentA, componentB](w).All() {
+		for range NewQuery2[componentA, componentB](w).All() {
 			count++
 			break
 		}
@@ -828,7 +828,7 @@ func TestQuery2_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -839,13 +839,13 @@ func TestQuery2_All(t *testing.T) {
 }
 
 func BenchmarkQuery2_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 		w.Set(entity, componentB{Value: i})
 	}
-	q := ecs.NewQuery2[componentA, componentB](w)
+	q := NewQuery2[componentA, componentB](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _ := row.Get()
@@ -857,8 +857,8 @@ func BenchmarkQuery2_All(b *testing.B) {
 func TestQuery2_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf2()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery2[componentA, componentB](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery2[componentA, componentB](w).Tables() {
 			a, b := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -873,8 +873,8 @@ func TestQuery2_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf2()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery2[componentA, componentB](w)
-		var ranged []ecs.Entity
+		q := NewQuery2[componentA, componentB](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -883,7 +883,7 @@ func TestQuery2_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf2()
-		for table := range ecs.NewQuery2[componentA, componentB](w).Tables() {
+		for table := range NewQuery2[componentA, componentB](w).Tables() {
 			a, b := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -898,7 +898,7 @@ func TestQuery2_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery2[componentA, componentB](w).Tables() {
+		for range NewQuery2[componentA, componentB](w).Tables() {
 			count++
 		}
 
@@ -911,7 +911,7 @@ func TestQuery2_Tables(t *testing.T) {
 		w.Set(tagged, componentA{})
 		w.Set(tagged, componentB{})
 		count := 0
-		for range ecs.NewQuery2[componentA, componentB](w).Tables() {
+		for range NewQuery2[componentA, componentB](w).Tables() {
 			count++
 			break
 		}
@@ -920,7 +920,7 @@ func TestQuery2_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf2()
-		for range ecs.NewQuery2[componentA, componentB](w).Tables() {
+		for range NewQuery2[componentA, componentB](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -930,7 +930,7 @@ func TestQuery2_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf2()
-		q := ecs.NewQuery2[componentA, componentB](w)
+		q := NewQuery2[componentA, componentB](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -941,13 +941,13 @@ func TestQuery2_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery2_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 		w.Set(entity, componentB{Value: i})
 	}
-	q := ecs.NewQuery2[componentA, componentB](w)
+	q := NewQuery2[componentA, componentB](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _ := table.Get()
@@ -960,8 +960,8 @@ func BenchmarkQuery2_Tables(b *testing.B) {
 
 func TestQuery2_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery2[componentA, componentB](w).Batch()
+		w := NewWorld()
+		batch := NewQuery2[componentA, componentB](w).Batch()
 		entities := fillWorld2(w)
 		w.DeleteBatch(batch)
 
@@ -973,20 +973,20 @@ func TestQuery2_Batch(t *testing.T) {
 
 func TestNewQuery3(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery3[componentA, componentB, componentC](w)
+		w := NewWorld()
+		NewQuery3[componentA, componentB, componentC](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		w := NewWorld()
+		q := NewQuery3[componentA, componentB, componentC](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
 		w.Set(entity, componentC{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery3(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery3(q), []Entity{entity})
 	})
 }
 
@@ -995,12 +995,12 @@ func TestQuery3_With(t *testing.T) {
 		w, entities := worldOf3()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery3(NewQuery3[componentA, componentB, componentC](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf3()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery3(q.With[marked]()), entities[1:2])
@@ -1012,11 +1012,11 @@ func TestQuery3_Without(t *testing.T) {
 		w, entities := worldOf3()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery3(NewQuery3[componentA, componentB, componentC](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		w := NewWorld()
+		q := NewQuery3[componentA, componentB, componentC](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld3(w)
@@ -1033,12 +1033,12 @@ func TestQuery3_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery3(NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf3()
 		idol := w.New()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
+		q := NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -1048,13 +1048,13 @@ func TestQuery3_WithPair(t *testing.T) {
 		w, entities := worldOf3()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
+		q := NewQuery3[componentA, componentB, componentC](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery3(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery3(q), []Entity(nil))
 	})
 }
 
@@ -1066,12 +1066,12 @@ func TestQuery3_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery3(NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf3()
 
-		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery3[componentA, componentB, componentC](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -1081,7 +1081,7 @@ func TestQuery3_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery3(NewQuery3[componentA, componentB, componentC](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -1090,7 +1090,7 @@ func TestQuery3_Pair(t *testing.T) {
 		w, entities := worldOf3()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
+		q := NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _ := row.Get()
@@ -1104,7 +1104,7 @@ func TestQuery3_Pair(t *testing.T) {
 		w, entities := worldOf3()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
+		q := NewQuery3[componentA, componentB, componentC](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -1112,15 +1112,15 @@ func TestQuery3_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[marked](w.New())
+			NewQuery3[componentA, componentB, componentC](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery3[componentA, componentB, componentC](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery3[componentA, componentB, componentC](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -1129,7 +1129,7 @@ func TestQuery3_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf3()
 
-		assert.Equal(t, pairsOfQuery3(ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery3(NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -1137,7 +1137,7 @@ func TestQuery3_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
+		q := NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _ := table.Get()
@@ -1150,18 +1150,18 @@ func TestQuery3_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf3()
-		a, _, _ := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Get(entities[0])
+		a, _, _ := NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf3()
 
-		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -1171,7 +1171,7 @@ func TestQuery3_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
+		q := NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -1179,15 +1179,15 @@ func TestQuery3_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Pairs[componentC]()
+			NewQuery3[componentA, componentB, componentC](w).Pairs[componentA]().Pairs[componentC]()
 		}, "ecs: second wildcard of a query: ecs_test.componentC")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery3[componentA, componentB, componentC](w).Pairs[marked]()
+			NewQuery3[componentA, componentB, componentC](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -1196,13 +1196,13 @@ func TestQuery3_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf3()
 
-		assert.Equal(t, ecs.NewQuery3[componentA, componentB, componentC](w).Len(), 2)
+		assert.Equal(t, NewQuery3[componentA, componentB, componentC](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf3()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery3(q)))
 	})
@@ -1211,7 +1211,7 @@ func TestQuery3_Len(t *testing.T) {
 func TestQuery3_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf3()
-		a, b, c := ecs.NewQuery3[componentA, componentB, componentC](w).Get(entities[1])
+		a, b, c := NewQuery3[componentA, componentB, componentC](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -1221,9 +1221,9 @@ func TestQuery3_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery3[componentA, componentB, componentC](w).Without[marked]()
+		q := NewQuery3[componentA, componentB, componentC](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -1232,7 +1232,7 @@ func TestQuery3_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		for row := range q.All() {
 			a, b, c := row.Get()
 			a2, b2, c2 := q.Get(row.Entity())
@@ -1242,8 +1242,8 @@ func TestQuery3_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		w := NewWorld()
+		q := NewQuery3[componentA, componentB, componentC](w)
 		q.Len()
 		entities := fillWorld3(w)
 		a, _, _ := q.Get(entities[0])
@@ -1252,7 +1252,7 @@ func TestQuery3_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		assert.Allocates(t, func() {
 			a, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -1262,7 +1262,7 @@ func TestQuery3_Get(t *testing.T) {
 
 func BenchmarkQuery3_Get(b *testing.B) {
 	w, entities := worldOf3()
-	q := ecs.NewQuery3[componentA, componentB, componentC](w)
+	q := NewQuery3[componentA, componentB, componentC](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -1273,7 +1273,7 @@ func TestQuery3_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf3()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery3[componentA, componentB, componentC](w).All() {
+		for row := range NewQuery3[componentA, componentB, componentC](w).All() {
 			a, b, c := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -1286,7 +1286,7 @@ func TestQuery3_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf3()
-		for row := range ecs.NewQuery3[componentA, componentB, componentC](w).All() {
+		for row := range NewQuery3[componentA, componentB, componentC](w).All() {
 			a, b, c := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -1298,8 +1298,8 @@ func TestQuery3_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf3()
-		m := ecs.NewMapper3[componentA, componentB, componentC](w)
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		m := NewMapper3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		for row := range q.All() {
 			a, b, c := row.Get()
 			for range 64 {
@@ -1319,7 +1319,7 @@ func TestQuery3_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf3()
 		count := 0
-		for range ecs.NewQuery3[componentA, componentB, componentC](w).All() {
+		for range NewQuery3[componentA, componentB, componentC](w).All() {
 			count++
 			break
 		}
@@ -1328,7 +1328,7 @@ func TestQuery3_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -1339,14 +1339,14 @@ func TestQuery3_All(t *testing.T) {
 }
 
 func BenchmarkQuery3_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 		w.Set(entity, componentB{Value: i})
 		w.Set(entity, componentC{Value: i})
 	}
-	q := ecs.NewQuery3[componentA, componentB, componentC](w)
+	q := NewQuery3[componentA, componentB, componentC](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _ := row.Get()
@@ -1358,8 +1358,8 @@ func BenchmarkQuery3_All(b *testing.B) {
 func TestQuery3_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf3()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery3[componentA, componentB, componentC](w).Tables() {
 			a, b, c := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -1375,8 +1375,8 @@ func TestQuery3_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf3()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
-		var ranged []ecs.Entity
+		q := NewQuery3[componentA, componentB, componentC](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -1385,7 +1385,7 @@ func TestQuery3_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf3()
-		for table := range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
+		for table := range NewQuery3[componentA, componentB, componentC](w).Tables() {
 			a, b, c := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -1402,7 +1402,7 @@ func TestQuery3_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
+		for range NewQuery3[componentA, componentB, componentC](w).Tables() {
 			count++
 		}
 
@@ -1416,7 +1416,7 @@ func TestQuery3_Tables(t *testing.T) {
 		w.Set(tagged, componentB{})
 		w.Set(tagged, componentC{})
 		count := 0
-		for range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
+		for range NewQuery3[componentA, componentB, componentC](w).Tables() {
 			count++
 			break
 		}
@@ -1425,7 +1425,7 @@ func TestQuery3_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf3()
-		for range ecs.NewQuery3[componentA, componentB, componentC](w).Tables() {
+		for range NewQuery3[componentA, componentB, componentC](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -1435,7 +1435,7 @@ func TestQuery3_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf3()
-		q := ecs.NewQuery3[componentA, componentB, componentC](w)
+		q := NewQuery3[componentA, componentB, componentC](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -1446,14 +1446,14 @@ func TestQuery3_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery3_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
 		w.Set(entity, componentB{Value: i})
 		w.Set(entity, componentC{Value: i})
 	}
-	q := ecs.NewQuery3[componentA, componentB, componentC](w)
+	q := NewQuery3[componentA, componentB, componentC](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _ := table.Get()
@@ -1466,8 +1466,8 @@ func BenchmarkQuery3_Tables(b *testing.B) {
 
 func TestQuery3_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery3[componentA, componentB, componentC](w).Batch()
+		w := NewWorld()
+		batch := NewQuery3[componentA, componentB, componentC](w).Batch()
 		entities := fillWorld3(w)
 		w.DeleteBatch(batch)
 
@@ -1479,21 +1479,21 @@ func TestQuery3_Batch(t *testing.T) {
 
 func TestNewQuery4(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		w := NewWorld()
+		NewQuery4[componentA, componentB, componentC, componentD](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		w := NewWorld()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
 		w.Set(entity, componentC{Value: 1})
 		w.Set(entity, componentD{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery4(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery4(q), []Entity{entity})
 	})
 }
 
@@ -1502,12 +1502,12 @@ func TestQuery4_With(t *testing.T) {
 		w, entities := worldOf4()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf4()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery4(q.With[marked]()), entities[1:2])
@@ -1519,11 +1519,11 @@ func TestQuery4_Without(t *testing.T) {
 		w, entities := worldOf4()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		w := NewWorld()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld4(w)
@@ -1540,12 +1540,12 @@ func TestQuery4_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf4()
 		idol := w.New()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -1555,13 +1555,13 @@ func TestQuery4_WithPair(t *testing.T) {
 		w, entities := worldOf4()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery4(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery4(q), []Entity(nil))
 	})
 }
 
@@ -1573,12 +1573,12 @@ func TestQuery4_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf4()
 
-		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery4[componentA, componentB, componentC, componentD](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -1588,7 +1588,7 @@ func TestQuery4_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -1597,7 +1597,7 @@ func TestQuery4_Pair(t *testing.T) {
 		w, entities := worldOf4()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _ := row.Get()
@@ -1611,7 +1611,7 @@ func TestQuery4_Pair(t *testing.T) {
 		w, entities := worldOf4()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -1619,15 +1619,15 @@ func TestQuery4_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[marked](w.New())
+			NewQuery4[componentA, componentB, componentC, componentD](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery4[componentA, componentB, componentC, componentD](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -1636,7 +1636,7 @@ func TestQuery4_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf4()
 
-		assert.Equal(t, pairsOfQuery4(ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery4(NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -1644,7 +1644,7 @@ func TestQuery4_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _ := table.Get()
@@ -1657,18 +1657,18 @@ func TestQuery4_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf4()
-		a, _, _, _ := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _ := NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf4()
 
-		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -1678,7 +1678,7 @@ func TestQuery4_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -1686,15 +1686,15 @@ func TestQuery4_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Pairs[componentD]()
+			NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[componentA]().Pairs[componentD]()
 		}, "ecs: second wildcard of a query: ecs_test.componentD")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[marked]()
+			NewQuery4[componentA, componentB, componentC, componentD](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -1703,13 +1703,13 @@ func TestQuery4_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf4()
 
-		assert.Equal(t, ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Len(), 2)
+		assert.Equal(t, NewQuery4[componentA, componentB, componentC, componentD](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf4()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery4(q)))
 	})
@@ -1718,7 +1718,7 @@ func TestQuery4_Len(t *testing.T) {
 func TestQuery4_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf4()
-		a, b, c, d := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Get(entities[1])
+		a, b, c, d := NewQuery4[componentA, componentB, componentC, componentD](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -1729,9 +1729,9 @@ func TestQuery4_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Without[marked]()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -1741,7 +1741,7 @@ func TestQuery4_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		for row := range q.All() {
 			a, b, c, d := row.Get()
 			a2, b2, c2, d2 := q.Get(row.Entity())
@@ -1752,8 +1752,8 @@ func TestQuery4_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		w := NewWorld()
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		q.Len()
 		entities := fillWorld4(w)
 		a, _, _, _ := q.Get(entities[0])
@@ -1762,7 +1762,7 @@ func TestQuery4_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		assert.Allocates(t, func() {
 			a, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -1772,7 +1772,7 @@ func TestQuery4_Get(t *testing.T) {
 
 func BenchmarkQuery4_Get(b *testing.B) {
 	w, entities := worldOf4()
-	q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+	q := NewQuery4[componentA, componentB, componentC, componentD](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -1783,7 +1783,7 @@ func TestQuery4_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf4()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).All() {
+		for row := range NewQuery4[componentA, componentB, componentC, componentD](w).All() {
 			a, b, c, d := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -1797,7 +1797,7 @@ func TestQuery4_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf4()
-		for row := range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).All() {
+		for row := range NewQuery4[componentA, componentB, componentC, componentD](w).All() {
 			a, b, c, d := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -1811,8 +1811,8 @@ func TestQuery4_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf4()
-		m := ecs.NewMapper4[componentA, componentB, componentC, componentD](w)
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		m := NewMapper4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		for row := range q.All() {
 			a, b, c, d := row.Get()
 			for range 64 {
@@ -1834,7 +1834,7 @@ func TestQuery4_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf4()
 		count := 0
-		for range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).All() {
+		for range NewQuery4[componentA, componentB, componentC, componentD](w).All() {
 			count++
 			break
 		}
@@ -1843,7 +1843,7 @@ func TestQuery4_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -1854,7 +1854,7 @@ func TestQuery4_All(t *testing.T) {
 }
 
 func BenchmarkQuery4_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -1862,7 +1862,7 @@ func BenchmarkQuery4_All(b *testing.B) {
 		w.Set(entity, componentC{Value: i})
 		w.Set(entity, componentD{Value: i})
 	}
-	q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+	q := NewQuery4[componentA, componentB, componentC, componentD](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _ := row.Get()
@@ -1874,8 +1874,8 @@ func BenchmarkQuery4_All(b *testing.B) {
 func TestQuery4_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf4()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
 			a, b, c, d := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -1892,8 +1892,8 @@ func TestQuery4_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf4()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
-		var ranged []ecs.Entity
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -1902,7 +1902,7 @@ func TestQuery4_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf4()
-		for table := range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
+		for table := range NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
 			a, b, c, d := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -1921,7 +1921,7 @@ func TestQuery4_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
+		for range NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
 			count++
 		}
 
@@ -1936,7 +1936,7 @@ func TestQuery4_Tables(t *testing.T) {
 		w.Set(tagged, componentC{})
 		w.Set(tagged, componentD{})
 		count := 0
-		for range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
+		for range NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
 			count++
 			break
 		}
@@ -1945,7 +1945,7 @@ func TestQuery4_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf4()
-		for range ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
+		for range NewQuery4[componentA, componentB, componentC, componentD](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -1955,7 +1955,7 @@ func TestQuery4_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf4()
-		q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+		q := NewQuery4[componentA, componentB, componentC, componentD](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -1966,7 +1966,7 @@ func TestQuery4_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery4_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -1974,7 +1974,7 @@ func BenchmarkQuery4_Tables(b *testing.B) {
 		w.Set(entity, componentC{Value: i})
 		w.Set(entity, componentD{Value: i})
 	}
-	q := ecs.NewQuery4[componentA, componentB, componentC, componentD](w)
+	q := NewQuery4[componentA, componentB, componentC, componentD](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _ := table.Get()
@@ -1987,8 +1987,8 @@ func BenchmarkQuery4_Tables(b *testing.B) {
 
 func TestQuery4_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery4[componentA, componentB, componentC, componentD](w).Batch()
+		w := NewWorld()
+		batch := NewQuery4[componentA, componentB, componentC, componentD](w).Batch()
 		entities := fillWorld4(w)
 		w.DeleteBatch(batch)
 
@@ -2000,14 +2000,14 @@ func TestQuery4_Batch(t *testing.T) {
 
 func TestNewQuery5(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		w := NewWorld()
+		NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		w := NewWorld()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -2015,7 +2015,7 @@ func TestNewQuery5(t *testing.T) {
 		w.Set(entity, componentD{Value: 1})
 		w.Set(entity, componentE{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery5(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery5(q), []Entity{entity})
 	})
 }
 
@@ -2024,12 +2024,12 @@ func TestQuery5_With(t *testing.T) {
 		w, entities := worldOf5()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf5()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery5(q.With[marked]()), entities[1:2])
@@ -2041,11 +2041,11 @@ func TestQuery5_Without(t *testing.T) {
 		w, entities := worldOf5()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		w := NewWorld()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld5(w)
@@ -2062,12 +2062,12 @@ func TestQuery5_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf5()
 		idol := w.New()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -2077,13 +2077,13 @@ func TestQuery5_WithPair(t *testing.T) {
 		w, entities := worldOf5()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery5(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery5(q), []Entity(nil))
 	})
 }
 
@@ -2095,12 +2095,12 @@ func TestQuery5_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf5()
 
-		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -2110,7 +2110,7 @@ func TestQuery5_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -2119,7 +2119,7 @@ func TestQuery5_Pair(t *testing.T) {
 		w, entities := worldOf5()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _ := row.Get()
@@ -2133,7 +2133,7 @@ func TestQuery5_Pair(t *testing.T) {
 		w, entities := worldOf5()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -2141,15 +2141,15 @@ func TestQuery5_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[marked](w.New())
+			NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -2158,7 +2158,7 @@ func TestQuery5_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf5()
 
-		assert.Equal(t, pairsOfQuery5(ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery5(NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -2166,7 +2166,7 @@ func TestQuery5_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _ := table.Get()
@@ -2179,18 +2179,18 @@ func TestQuery5_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf5()
-		a, _, _, _, _ := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _ := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf5()
 
-		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -2200,7 +2200,7 @@ func TestQuery5_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -2208,15 +2208,15 @@ func TestQuery5_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Pairs[componentE]()
+			NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[componentA]().Pairs[componentE]()
 		}, "ecs: second wildcard of a query: ecs_test.componentE")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[marked]()
+			NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -2225,13 +2225,13 @@ func TestQuery5_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf5()
 
-		assert.Equal(t, ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Len(), 2)
+		assert.Equal(t, NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf5()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery5(q)))
 	})
@@ -2240,7 +2240,7 @@ func TestQuery5_Len(t *testing.T) {
 func TestQuery5_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf5()
-		a, b, c, d, e := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Get(entities[1])
+		a, b, c, d, e := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -2252,9 +2252,9 @@ func TestQuery5_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Without[marked]()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -2265,7 +2265,7 @@ func TestQuery5_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		for row := range q.All() {
 			a, b, c, d, e := row.Get()
 			a2, b2, c2, d2, e2 := q.Get(row.Entity())
@@ -2277,8 +2277,8 @@ func TestQuery5_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		w := NewWorld()
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		q.Len()
 		entities := fillWorld5(w)
 		a, _, _, _, _ := q.Get(entities[0])
@@ -2287,7 +2287,7 @@ func TestQuery5_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -2297,7 +2297,7 @@ func TestQuery5_Get(t *testing.T) {
 
 func BenchmarkQuery5_Get(b *testing.B) {
 	w, entities := worldOf5()
-	q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+	q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -2308,7 +2308,7 @@ func TestQuery5_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf5()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
+		for row := range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
 			a, b, c, d, e := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -2323,7 +2323,7 @@ func TestQuery5_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf5()
-		for row := range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
+		for row := range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
 			a, b, c, d, e := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -2339,8 +2339,8 @@ func TestQuery5_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf5()
-		m := ecs.NewMapper5[componentA, componentB, componentC, componentD, componentE](w)
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		m := NewMapper5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		for row := range q.All() {
 			a, b, c, d, e := row.Get()
 			for range 64 {
@@ -2364,7 +2364,7 @@ func TestQuery5_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf5()
 		count := 0
-		for range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
+		for range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).All() {
 			count++
 			break
 		}
@@ -2373,7 +2373,7 @@ func TestQuery5_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -2384,7 +2384,7 @@ func TestQuery5_All(t *testing.T) {
 }
 
 func BenchmarkQuery5_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -2393,7 +2393,7 @@ func BenchmarkQuery5_All(b *testing.B) {
 		w.Set(entity, componentD{Value: i})
 		w.Set(entity, componentE{Value: i})
 	}
-	q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+	q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _ := row.Get()
@@ -2405,8 +2405,8 @@ func BenchmarkQuery5_All(b *testing.B) {
 func TestQuery5_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf5()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
 			a, b, c, d, e := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -2424,8 +2424,8 @@ func TestQuery5_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf5()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
-		var ranged []ecs.Entity
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -2434,7 +2434,7 @@ func TestQuery5_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf5()
-		for table := range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
+		for table := range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
 			a, b, c, d, e := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -2455,7 +2455,7 @@ func TestQuery5_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
+		for range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
 			count++
 		}
 
@@ -2471,7 +2471,7 @@ func TestQuery5_Tables(t *testing.T) {
 		w.Set(tagged, componentD{})
 		w.Set(tagged, componentE{})
 		count := 0
-		for range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
+		for range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
 			count++
 			break
 		}
@@ -2480,7 +2480,7 @@ func TestQuery5_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf5()
-		for range ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
+		for range NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -2490,7 +2490,7 @@ func TestQuery5_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf5()
-		q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+		q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -2501,7 +2501,7 @@ func TestQuery5_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery5_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -2510,7 +2510,7 @@ func BenchmarkQuery5_Tables(b *testing.B) {
 		w.Set(entity, componentD{Value: i})
 		w.Set(entity, componentE{Value: i})
 	}
-	q := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
+	q := NewQuery5[componentA, componentB, componentC, componentD, componentE](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _ := table.Get()
@@ -2523,8 +2523,8 @@ func BenchmarkQuery5_Tables(b *testing.B) {
 
 func TestQuery5_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Batch()
+		w := NewWorld()
+		batch := NewQuery5[componentA, componentB, componentC, componentD, componentE](w).Batch()
 		entities := fillWorld5(w)
 		w.DeleteBatch(batch)
 
@@ -2536,14 +2536,14 @@ func TestQuery5_Batch(t *testing.T) {
 
 func TestNewQuery6(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		w := NewWorld()
+		NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		w := NewWorld()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -2552,7 +2552,7 @@ func TestNewQuery6(t *testing.T) {
 		w.Set(entity, componentE{Value: 1})
 		w.Set(entity, componentF{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery6(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery6(q), []Entity{entity})
 	})
 }
 
@@ -2561,12 +2561,12 @@ func TestQuery6_With(t *testing.T) {
 		w, entities := worldOf6()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf6()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery6(q.With[marked]()), entities[1:2])
@@ -2578,11 +2578,11 @@ func TestQuery6_Without(t *testing.T) {
 		w, entities := worldOf6()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		w := NewWorld()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld6(w)
@@ -2599,12 +2599,12 @@ func TestQuery6_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf6()
 		idol := w.New()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -2614,13 +2614,13 @@ func TestQuery6_WithPair(t *testing.T) {
 		w, entities := worldOf6()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery6(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery6(q), []Entity(nil))
 	})
 }
 
@@ -2632,12 +2632,12 @@ func TestQuery6_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf6()
 
-		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -2647,7 +2647,7 @@ func TestQuery6_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -2656,7 +2656,7 @@ func TestQuery6_Pair(t *testing.T) {
 		w, entities := worldOf6()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _ := row.Get()
@@ -2670,7 +2670,7 @@ func TestQuery6_Pair(t *testing.T) {
 		w, entities := worldOf6()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -2678,15 +2678,15 @@ func TestQuery6_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[marked](w.New())
+			NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -2695,7 +2695,7 @@ func TestQuery6_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf6()
 
-		assert.Equal(t, pairsOfQuery6(ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery6(NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -2703,7 +2703,7 @@ func TestQuery6_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _ := table.Get()
@@ -2716,18 +2716,18 @@ func TestQuery6_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf6()
-		a, _, _, _, _, _ := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _ := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf6()
 
-		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -2737,7 +2737,7 @@ func TestQuery6_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -2745,15 +2745,15 @@ func TestQuery6_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Pairs[componentF]()
+			NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[componentA]().Pairs[componentF]()
 		}, "ecs: second wildcard of a query: ecs_test.componentF")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[marked]()
+			NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -2762,13 +2762,13 @@ func TestQuery6_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf6()
 
-		assert.Equal(t, ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Len(), 2)
+		assert.Equal(t, NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf6()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery6(q)))
 	})
@@ -2777,7 +2777,7 @@ func TestQuery6_Len(t *testing.T) {
 func TestQuery6_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf6()
-		a, b, c, d, e, f := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Get(entities[1])
+		a, b, c, d, e, f := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -2790,9 +2790,9 @@ func TestQuery6_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Without[marked]()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -2804,7 +2804,7 @@ func TestQuery6_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		for row := range q.All() {
 			a, b, c, d, e, f := row.Get()
 			a2, b2, c2, d2, e2, f2 := q.Get(row.Entity())
@@ -2817,8 +2817,8 @@ func TestQuery6_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		w := NewWorld()
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		q.Len()
 		entities := fillWorld6(w)
 		a, _, _, _, _, _ := q.Get(entities[0])
@@ -2827,7 +2827,7 @@ func TestQuery6_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -2837,7 +2837,7 @@ func TestQuery6_Get(t *testing.T) {
 
 func BenchmarkQuery6_Get(b *testing.B) {
 	w, entities := worldOf6()
-	q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+	q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -2848,7 +2848,7 @@ func TestQuery6_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf6()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
+		for row := range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
 			a, b, c, d, e, f := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -2864,7 +2864,7 @@ func TestQuery6_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf6()
-		for row := range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
+		for row := range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
 			a, b, c, d, e, f := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -2882,8 +2882,8 @@ func TestQuery6_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf6()
-		m := ecs.NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](w)
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		m := NewMapper6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		for row := range q.All() {
 			a, b, c, d, e, f := row.Get()
 			for range 64 {
@@ -2909,7 +2909,7 @@ func TestQuery6_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf6()
 		count := 0
-		for range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
+		for range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).All() {
 			count++
 			break
 		}
@@ -2918,7 +2918,7 @@ func TestQuery6_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -2929,7 +2929,7 @@ func TestQuery6_All(t *testing.T) {
 }
 
 func BenchmarkQuery6_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -2939,7 +2939,7 @@ func BenchmarkQuery6_All(b *testing.B) {
 		w.Set(entity, componentE{Value: i})
 		w.Set(entity, componentF{Value: i})
 	}
-	q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+	q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _ := row.Get()
@@ -2951,8 +2951,8 @@ func BenchmarkQuery6_All(b *testing.B) {
 func TestQuery6_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf6()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
 			a, b, c, d, e, f := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -2971,8 +2971,8 @@ func TestQuery6_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf6()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
-		var ranged []ecs.Entity
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -2981,7 +2981,7 @@ func TestQuery6_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf6()
-		for table := range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
+		for table := range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
 			a, b, c, d, e, f := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -3004,7 +3004,7 @@ func TestQuery6_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
+		for range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
 			count++
 		}
 
@@ -3021,7 +3021,7 @@ func TestQuery6_Tables(t *testing.T) {
 		w.Set(tagged, componentE{})
 		w.Set(tagged, componentF{})
 		count := 0
-		for range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
+		for range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
 			count++
 			break
 		}
@@ -3030,7 +3030,7 @@ func TestQuery6_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf6()
-		for range ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
+		for range NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -3040,7 +3040,7 @@ func TestQuery6_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf6()
-		q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+		q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -3051,7 +3051,7 @@ func TestQuery6_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery6_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -3061,7 +3061,7 @@ func BenchmarkQuery6_Tables(b *testing.B) {
 		w.Set(entity, componentE{Value: i})
 		w.Set(entity, componentF{Value: i})
 	}
-	q := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
+	q := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _ := table.Get()
@@ -3074,8 +3074,8 @@ func BenchmarkQuery6_Tables(b *testing.B) {
 
 func TestQuery6_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Batch()
+		w := NewWorld()
+		batch := NewQuery6[componentA, componentB, componentC, componentD, componentE, componentF](w).Batch()
 		entities := fillWorld6(w)
 		w.DeleteBatch(batch)
 
@@ -3087,14 +3087,14 @@ func TestQuery6_Batch(t *testing.T) {
 
 func TestNewQuery7(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		w := NewWorld()
+		NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		w := NewWorld()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -3104,7 +3104,7 @@ func TestNewQuery7(t *testing.T) {
 		w.Set(entity, componentF{Value: 1})
 		w.Set(entity, componentG{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery7(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery7(q), []Entity{entity})
 	})
 }
 
@@ -3113,12 +3113,12 @@ func TestQuery7_With(t *testing.T) {
 		w, entities := worldOf7()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf7()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery7(q.With[marked]()), entities[1:2])
@@ -3130,11 +3130,11 @@ func TestQuery7_Without(t *testing.T) {
 		w, entities := worldOf7()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		w := NewWorld()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld7(w)
@@ -3151,12 +3151,12 @@ func TestQuery7_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf7()
 		idol := w.New()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -3166,13 +3166,13 @@ func TestQuery7_WithPair(t *testing.T) {
 		w, entities := worldOf7()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery7(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery7(q), []Entity(nil))
 	})
 }
 
@@ -3184,12 +3184,12 @@ func TestQuery7_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf7()
 
-		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -3199,7 +3199,7 @@ func TestQuery7_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -3208,7 +3208,7 @@ func TestQuery7_Pair(t *testing.T) {
 		w, entities := worldOf7()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _ := row.Get()
@@ -3222,7 +3222,7 @@ func TestQuery7_Pair(t *testing.T) {
 		w, entities := worldOf7()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -3230,15 +3230,15 @@ func TestQuery7_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[marked](w.New())
+			NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -3247,7 +3247,7 @@ func TestQuery7_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf7()
 
-		assert.Equal(t, pairsOfQuery7(ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery7(NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -3255,7 +3255,7 @@ func TestQuery7_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _ := table.Get()
@@ -3268,18 +3268,18 @@ func TestQuery7_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf7()
-		a, _, _, _, _, _, _ := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _ := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf7()
 
-		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -3289,7 +3289,7 @@ func TestQuery7_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -3297,15 +3297,15 @@ func TestQuery7_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Pairs[componentG]()
+			NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[componentA]().Pairs[componentG]()
 		}, "ecs: second wildcard of a query: ecs_test.componentG")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[marked]()
+			NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -3314,13 +3314,13 @@ func TestQuery7_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf7()
 
-		assert.Equal(t, ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Len(), 2)
+		assert.Equal(t, NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf7()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery7(q)))
 	})
@@ -3329,7 +3329,7 @@ func TestQuery7_Len(t *testing.T) {
 func TestQuery7_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf7()
-		a, b, c, d, e, f, g := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Get(entities[1])
+		a, b, c, d, e, f, g := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -3343,9 +3343,9 @@ func TestQuery7_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Without[marked]()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -3358,7 +3358,7 @@ func TestQuery7_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g := row.Get()
 			a2, b2, c2, d2, e2, f2, g2 := q.Get(row.Entity())
@@ -3372,8 +3372,8 @@ func TestQuery7_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		w := NewWorld()
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		q.Len()
 		entities := fillWorld7(w)
 		a, _, _, _, _, _, _ := q.Get(entities[0])
@@ -3382,7 +3382,7 @@ func TestQuery7_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -3392,7 +3392,7 @@ func TestQuery7_Get(t *testing.T) {
 
 func BenchmarkQuery7_Get(b *testing.B) {
 	w, entities := worldOf7()
-	q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+	q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -3403,7 +3403,7 @@ func TestQuery7_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf7()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
+		for row := range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
 			a, b, c, d, e, f, g := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -3420,7 +3420,7 @@ func TestQuery7_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf7()
-		for row := range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
+		for row := range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
 			a, b, c, d, e, f, g := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -3440,8 +3440,8 @@ func TestQuery7_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf7()
-		m := ecs.NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		m := NewMapper7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g := row.Get()
 			for range 64 {
@@ -3469,7 +3469,7 @@ func TestQuery7_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf7()
 		count := 0
-		for range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
+		for range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).All() {
 			count++
 			break
 		}
@@ -3478,7 +3478,7 @@ func TestQuery7_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -3489,7 +3489,7 @@ func TestQuery7_All(t *testing.T) {
 }
 
 func BenchmarkQuery7_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -3500,7 +3500,7 @@ func BenchmarkQuery7_All(b *testing.B) {
 		w.Set(entity, componentF{Value: i})
 		w.Set(entity, componentG{Value: i})
 	}
-	q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+	q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _ := row.Get()
@@ -3512,8 +3512,8 @@ func BenchmarkQuery7_All(b *testing.B) {
 func TestQuery7_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf7()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
 			a, b, c, d, e, f, g := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -3533,8 +3533,8 @@ func TestQuery7_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf7()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
-		var ranged []ecs.Entity
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -3543,7 +3543,7 @@ func TestQuery7_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf7()
-		for table := range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
+		for table := range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
 			a, b, c, d, e, f, g := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -3568,7 +3568,7 @@ func TestQuery7_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
+		for range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
 			count++
 		}
 
@@ -3586,7 +3586,7 @@ func TestQuery7_Tables(t *testing.T) {
 		w.Set(tagged, componentF{})
 		w.Set(tagged, componentG{})
 		count := 0
-		for range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
+		for range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
 			count++
 			break
 		}
@@ -3595,7 +3595,7 @@ func TestQuery7_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf7()
-		for range ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
+		for range NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -3605,7 +3605,7 @@ func TestQuery7_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf7()
-		q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+		q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -3616,7 +3616,7 @@ func TestQuery7_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery7_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -3627,7 +3627,7 @@ func BenchmarkQuery7_Tables(b *testing.B) {
 		w.Set(entity, componentF{Value: i})
 		w.Set(entity, componentG{Value: i})
 	}
-	q := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
+	q := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _ := table.Get()
@@ -3640,8 +3640,8 @@ func BenchmarkQuery7_Tables(b *testing.B) {
 
 func TestQuery7_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Batch()
+		w := NewWorld()
+		batch := NewQuery7[componentA, componentB, componentC, componentD, componentE, componentF, componentG](w).Batch()
 		entities := fillWorld7(w)
 		w.DeleteBatch(batch)
 
@@ -3653,14 +3653,14 @@ func TestQuery7_Batch(t *testing.T) {
 
 func TestNewQuery8(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		w := NewWorld()
+		NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		w := NewWorld()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -3671,7 +3671,7 @@ func TestNewQuery8(t *testing.T) {
 		w.Set(entity, componentG{Value: 1})
 		w.Set(entity, componentH{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery8(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery8(q), []Entity{entity})
 	})
 }
 
@@ -3680,12 +3680,12 @@ func TestQuery8_With(t *testing.T) {
 		w, entities := worldOf8()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf8()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery8(q.With[marked]()), entities[1:2])
@@ -3697,11 +3697,11 @@ func TestQuery8_Without(t *testing.T) {
 		w, entities := worldOf8()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		w := NewWorld()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld8(w)
@@ -3718,12 +3718,12 @@ func TestQuery8_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf8()
 		idol := w.New()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -3733,13 +3733,13 @@ func TestQuery8_WithPair(t *testing.T) {
 		w, entities := worldOf8()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery8(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery8(q), []Entity(nil))
 	})
 }
 
@@ -3751,12 +3751,12 @@ func TestQuery8_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf8()
 
-		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -3766,7 +3766,7 @@ func TestQuery8_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -3775,7 +3775,7 @@ func TestQuery8_Pair(t *testing.T) {
 		w, entities := worldOf8()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _ := row.Get()
@@ -3789,7 +3789,7 @@ func TestQuery8_Pair(t *testing.T) {
 		w, entities := worldOf8()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -3797,15 +3797,15 @@ func TestQuery8_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[marked](w.New())
+			NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -3814,7 +3814,7 @@ func TestQuery8_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf8()
 
-		assert.Equal(t, pairsOfQuery8(ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery8(NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -3822,7 +3822,7 @@ func TestQuery8_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _ := table.Get()
@@ -3835,18 +3835,18 @@ func TestQuery8_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf8()
-		a, _, _, _, _, _, _, _ := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _, _ := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf8()
 
-		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -3856,7 +3856,7 @@ func TestQuery8_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -3864,15 +3864,15 @@ func TestQuery8_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Pairs[componentH]()
+			NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[componentA]().Pairs[componentH]()
 		}, "ecs: second wildcard of a query: ecs_test.componentH")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[marked]()
+			NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -3881,13 +3881,13 @@ func TestQuery8_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf8()
 
-		assert.Equal(t, ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Len(), 2)
+		assert.Equal(t, NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf8()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery8(q)))
 	})
@@ -3896,7 +3896,7 @@ func TestQuery8_Len(t *testing.T) {
 func TestQuery8_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf8()
-		a, b, c, d, e, f, g, h := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Get(entities[1])
+		a, b, c, d, e, f, g, h := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -3911,9 +3911,9 @@ func TestQuery8_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Without[marked]()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g, h := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -3927,7 +3927,7 @@ func TestQuery8_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h := row.Get()
 			a2, b2, c2, d2, e2, f2, g2, h2 := q.Get(row.Entity())
@@ -3942,8 +3942,8 @@ func TestQuery8_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		w := NewWorld()
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		q.Len()
 		entities := fillWorld8(w)
 		a, _, _, _, _, _, _, _ := q.Get(entities[0])
@@ -3952,7 +3952,7 @@ func TestQuery8_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -3962,7 +3962,7 @@ func TestQuery8_Get(t *testing.T) {
 
 func BenchmarkQuery8_Get(b *testing.B) {
 	w, entities := worldOf8()
-	q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+	q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -3973,7 +3973,7 @@ func TestQuery8_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf8()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
+		for row := range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
 			a, b, c, d, e, f, g, h := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -3991,7 +3991,7 @@ func TestQuery8_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf8()
-		for row := range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
+		for row := range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
 			a, b, c, d, e, f, g, h := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -4013,8 +4013,8 @@ func TestQuery8_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf8()
-		m := ecs.NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		m := NewMapper8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h := row.Get()
 			for range 64 {
@@ -4044,7 +4044,7 @@ func TestQuery8_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf8()
 		count := 0
-		for range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
+		for range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).All() {
 			count++
 			break
 		}
@@ -4053,7 +4053,7 @@ func TestQuery8_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -4064,7 +4064,7 @@ func TestQuery8_All(t *testing.T) {
 }
 
 func BenchmarkQuery8_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -4076,7 +4076,7 @@ func BenchmarkQuery8_All(b *testing.B) {
 		w.Set(entity, componentG{Value: i})
 		w.Set(entity, componentH{Value: i})
 	}
-	q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+	q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _ := row.Get()
@@ -4088,8 +4088,8 @@ func BenchmarkQuery8_All(b *testing.B) {
 func TestQuery8_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf8()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
 			a, b, c, d, e, f, g, h := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -4110,8 +4110,8 @@ func TestQuery8_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf8()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
-		var ranged []ecs.Entity
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -4120,7 +4120,7 @@ func TestQuery8_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf8()
-		for table := range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
+		for table := range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
 			a, b, c, d, e, f, g, h := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -4147,7 +4147,7 @@ func TestQuery8_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
+		for range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
 			count++
 		}
 
@@ -4166,7 +4166,7 @@ func TestQuery8_Tables(t *testing.T) {
 		w.Set(tagged, componentG{})
 		w.Set(tagged, componentH{})
 		count := 0
-		for range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
+		for range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
 			count++
 			break
 		}
@@ -4175,7 +4175,7 @@ func TestQuery8_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf8()
-		for range ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
+		for range NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -4185,7 +4185,7 @@ func TestQuery8_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf8()
-		q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+		q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -4196,7 +4196,7 @@ func TestQuery8_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery8_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -4208,7 +4208,7 @@ func BenchmarkQuery8_Tables(b *testing.B) {
 		w.Set(entity, componentG{Value: i})
 		w.Set(entity, componentH{Value: i})
 	}
-	q := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
+	q := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _ := table.Get()
@@ -4221,8 +4221,8 @@ func BenchmarkQuery8_Tables(b *testing.B) {
 
 func TestQuery8_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Batch()
+		w := NewWorld()
+		batch := NewQuery8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH](w).Batch()
 		entities := fillWorld8(w)
 		w.DeleteBatch(batch)
 
@@ -4234,14 +4234,14 @@ func TestQuery8_Batch(t *testing.T) {
 
 func TestNewQuery9(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		w := NewWorld()
+		NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		w := NewWorld()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -4253,7 +4253,7 @@ func TestNewQuery9(t *testing.T) {
 		w.Set(entity, componentH{Value: 1})
 		w.Set(entity, componentI{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery9(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery9(q), []Entity{entity})
 	})
 }
 
@@ -4262,12 +4262,12 @@ func TestQuery9_With(t *testing.T) {
 		w, entities := worldOf9()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf9()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery9(q.With[marked]()), entities[1:2])
@@ -4279,11 +4279,11 @@ func TestQuery9_Without(t *testing.T) {
 		w, entities := worldOf9()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		w := NewWorld()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld9(w)
@@ -4300,12 +4300,12 @@ func TestQuery9_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf9()
 		idol := w.New()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -4315,13 +4315,13 @@ func TestQuery9_WithPair(t *testing.T) {
 		w, entities := worldOf9()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery9(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery9(q), []Entity(nil))
 	})
 }
 
@@ -4333,12 +4333,12 @@ func TestQuery9_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf9()
 
-		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -4348,7 +4348,7 @@ func TestQuery9_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -4357,7 +4357,7 @@ func TestQuery9_Pair(t *testing.T) {
 		w, entities := worldOf9()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _ := row.Get()
@@ -4371,7 +4371,7 @@ func TestQuery9_Pair(t *testing.T) {
 		w, entities := worldOf9()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -4379,15 +4379,15 @@ func TestQuery9_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[marked](w.New())
+			NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -4396,7 +4396,7 @@ func TestQuery9_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf9()
 
-		assert.Equal(t, pairsOfQuery9(ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery9(NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -4404,7 +4404,7 @@ func TestQuery9_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _ := table.Get()
@@ -4417,18 +4417,18 @@ func TestQuery9_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf9()
-		a, _, _, _, _, _, _, _, _ := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _, _, _ := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf9()
 
-		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -4438,7 +4438,7 @@ func TestQuery9_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -4446,15 +4446,15 @@ func TestQuery9_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Pairs[componentI]()
+			NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[componentA]().Pairs[componentI]()
 		}, "ecs: second wildcard of a query: ecs_test.componentI")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[marked]()
+			NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -4463,13 +4463,13 @@ func TestQuery9_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf9()
 
-		assert.Equal(t, ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Len(), 2)
+		assert.Equal(t, NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf9()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery9(q)))
 	})
@@ -4478,7 +4478,7 @@ func TestQuery9_Len(t *testing.T) {
 func TestQuery9_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf9()
-		a, b, c, d, e, f, g, h, i := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Get(entities[1])
+		a, b, c, d, e, f, g, h, i := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -4494,9 +4494,9 @@ func TestQuery9_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Without[marked]()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g, h, i := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -4511,7 +4511,7 @@ func TestQuery9_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i := row.Get()
 			a2, b2, c2, d2, e2, f2, g2, h2, i2 := q.Get(row.Entity())
@@ -4527,8 +4527,8 @@ func TestQuery9_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		w := NewWorld()
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		q.Len()
 		entities := fillWorld9(w)
 		a, _, _, _, _, _, _, _, _ := q.Get(entities[0])
@@ -4537,7 +4537,7 @@ func TestQuery9_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -4547,7 +4547,7 @@ func TestQuery9_Get(t *testing.T) {
 
 func BenchmarkQuery9_Get(b *testing.B) {
 	w, entities := worldOf9()
-	q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+	q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -4558,7 +4558,7 @@ func TestQuery9_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf9()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
+		for row := range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
 			a, b, c, d, e, f, g, h, i := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -4577,7 +4577,7 @@ func TestQuery9_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf9()
-		for row := range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
+		for row := range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
 			a, b, c, d, e, f, g, h, i := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -4601,8 +4601,8 @@ func TestQuery9_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf9()
-		m := ecs.NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		m := NewMapper9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i := row.Get()
 			for range 64 {
@@ -4634,7 +4634,7 @@ func TestQuery9_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf9()
 		count := 0
-		for range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
+		for range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).All() {
 			count++
 			break
 		}
@@ -4643,7 +4643,7 @@ func TestQuery9_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -4654,7 +4654,7 @@ func TestQuery9_All(t *testing.T) {
 }
 
 func BenchmarkQuery9_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -4667,7 +4667,7 @@ func BenchmarkQuery9_All(b *testing.B) {
 		w.Set(entity, componentH{Value: i})
 		w.Set(entity, componentI{Value: i})
 	}
-	q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+	q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _ := row.Get()
@@ -4679,8 +4679,8 @@ func BenchmarkQuery9_All(b *testing.B) {
 func TestQuery9_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf9()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
 			a, b, c, d, e, f, g, h, i := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -4702,8 +4702,8 @@ func TestQuery9_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf9()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
-		var ranged []ecs.Entity
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -4712,7 +4712,7 @@ func TestQuery9_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf9()
-		for table := range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
+		for table := range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
 			a, b, c, d, e, f, g, h, i := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -4741,7 +4741,7 @@ func TestQuery9_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
+		for range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
 			count++
 		}
 
@@ -4761,7 +4761,7 @@ func TestQuery9_Tables(t *testing.T) {
 		w.Set(tagged, componentH{})
 		w.Set(tagged, componentI{})
 		count := 0
-		for range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
+		for range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
 			count++
 			break
 		}
@@ -4770,7 +4770,7 @@ func TestQuery9_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf9()
-		for range ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
+		for range NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -4780,7 +4780,7 @@ func TestQuery9_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf9()
-		q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+		q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -4791,7 +4791,7 @@ func TestQuery9_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery9_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -4804,7 +4804,7 @@ func BenchmarkQuery9_Tables(b *testing.B) {
 		w.Set(entity, componentH{Value: i})
 		w.Set(entity, componentI{Value: i})
 	}
-	q := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
+	q := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _ := table.Get()
@@ -4817,8 +4817,8 @@ func BenchmarkQuery9_Tables(b *testing.B) {
 
 func TestQuery9_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Batch()
+		w := NewWorld()
+		batch := NewQuery9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI](w).Batch()
 		entities := fillWorld9(w)
 		w.DeleteBatch(batch)
 
@@ -4830,14 +4830,14 @@ func TestQuery9_Batch(t *testing.T) {
 
 func TestNewQuery10(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		w := NewWorld()
+		NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		w := NewWorld()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -4850,7 +4850,7 @@ func TestNewQuery10(t *testing.T) {
 		w.Set(entity, componentI{Value: 1})
 		w.Set(entity, componentJ{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery10(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery10(q), []Entity{entity})
 	})
 }
 
@@ -4859,12 +4859,12 @@ func TestQuery10_With(t *testing.T) {
 		w, entities := worldOf10()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf10()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery10(q.With[marked]()), entities[1:2])
@@ -4876,11 +4876,11 @@ func TestQuery10_Without(t *testing.T) {
 		w, entities := worldOf10()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		w := NewWorld()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld10(w)
@@ -4897,12 +4897,12 @@ func TestQuery10_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf10()
 		idol := w.New()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -4912,13 +4912,13 @@ func TestQuery10_WithPair(t *testing.T) {
 		w, entities := worldOf10()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery10(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery10(q), []Entity(nil))
 	})
 }
 
@@ -4930,12 +4930,12 @@ func TestQuery10_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf10()
 
-		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -4945,7 +4945,7 @@ func TestQuery10_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -4954,7 +4954,7 @@ func TestQuery10_Pair(t *testing.T) {
 		w, entities := worldOf10()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -4968,7 +4968,7 @@ func TestQuery10_Pair(t *testing.T) {
 		w, entities := worldOf10()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -4976,15 +4976,15 @@ func TestQuery10_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[marked](w.New())
+			NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -4993,7 +4993,7 @@ func TestQuery10_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf10()
 
-		assert.Equal(t, pairsOfQuery10(ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery10(NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -5001,7 +5001,7 @@ func TestQuery10_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -5014,18 +5014,18 @@ func TestQuery10_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf10()
-		a, _, _, _, _, _, _, _, _, _ := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _, _, _, _ := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf10()
 
-		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -5035,7 +5035,7 @@ func TestQuery10_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -5043,15 +5043,15 @@ func TestQuery10_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Pairs[componentJ]()
+			NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[componentA]().Pairs[componentJ]()
 		}, "ecs: second wildcard of a query: ecs_test.componentJ")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[marked]()
+			NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -5060,13 +5060,13 @@ func TestQuery10_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf10()
 
-		assert.Equal(t, ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Len(), 2)
+		assert.Equal(t, NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf10()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery10(q)))
 	})
@@ -5075,7 +5075,7 @@ func TestQuery10_Len(t *testing.T) {
 func TestQuery10_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf10()
-		a, b, c, d, e, f, g, h, i, j := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Get(entities[1])
+		a, b, c, d, e, f, g, h, i, j := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -5092,9 +5092,9 @@ func TestQuery10_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Without[marked]()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g, h, i, j := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -5110,7 +5110,7 @@ func TestQuery10_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j := row.Get()
 			a2, b2, c2, d2, e2, f2, g2, h2, i2, j2 := q.Get(row.Entity())
@@ -5127,8 +5127,8 @@ func TestQuery10_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		w := NewWorld()
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		q.Len()
 		entities := fillWorld10(w)
 		a, _, _, _, _, _, _, _, _, _ := q.Get(entities[0])
@@ -5137,7 +5137,7 @@ func TestQuery10_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -5147,7 +5147,7 @@ func TestQuery10_Get(t *testing.T) {
 
 func BenchmarkQuery10_Get(b *testing.B) {
 	w, entities := worldOf10()
-	q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+	q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -5158,7 +5158,7 @@ func TestQuery10_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf10()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
+		for row := range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
 			a, b, c, d, e, f, g, h, i, j := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -5178,7 +5178,7 @@ func TestQuery10_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf10()
-		for row := range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
+		for row := range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
 			a, b, c, d, e, f, g, h, i, j := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -5204,8 +5204,8 @@ func TestQuery10_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf10()
-		m := ecs.NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		m := NewMapper10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j := row.Get()
 			for range 64 {
@@ -5239,7 +5239,7 @@ func TestQuery10_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf10()
 		count := 0
-		for range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
+		for range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).All() {
 			count++
 			break
 		}
@@ -5248,7 +5248,7 @@ func TestQuery10_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -5259,7 +5259,7 @@ func TestQuery10_All(t *testing.T) {
 }
 
 func BenchmarkQuery10_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -5273,7 +5273,7 @@ func BenchmarkQuery10_All(b *testing.B) {
 		w.Set(entity, componentI{Value: i})
 		w.Set(entity, componentJ{Value: i})
 	}
-	q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+	q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -5285,8 +5285,8 @@ func BenchmarkQuery10_All(b *testing.B) {
 func TestQuery10_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf10()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -5309,8 +5309,8 @@ func TestQuery10_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf10()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
-		var ranged []ecs.Entity
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -5319,7 +5319,7 @@ func TestQuery10_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf10()
-		for table := range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
+		for table := range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -5350,7 +5350,7 @@ func TestQuery10_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
+		for range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
 			count++
 		}
 
@@ -5371,7 +5371,7 @@ func TestQuery10_Tables(t *testing.T) {
 		w.Set(tagged, componentI{})
 		w.Set(tagged, componentJ{})
 		count := 0
-		for range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
+		for range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
 			count++
 			break
 		}
@@ -5380,7 +5380,7 @@ func TestQuery10_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf10()
-		for range ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
+		for range NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -5390,7 +5390,7 @@ func TestQuery10_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf10()
-		q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+		q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -5401,7 +5401,7 @@ func TestQuery10_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery10_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -5415,7 +5415,7 @@ func BenchmarkQuery10_Tables(b *testing.B) {
 		w.Set(entity, componentI{Value: i})
 		w.Set(entity, componentJ{Value: i})
 	}
-	q := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
+	q := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -5428,8 +5428,8 @@ func BenchmarkQuery10_Tables(b *testing.B) {
 
 func TestQuery10_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Batch()
+		w := NewWorld()
+		batch := NewQuery10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ](w).Batch()
 		entities := fillWorld10(w)
 		w.DeleteBatch(batch)
 
@@ -5441,14 +5441,14 @@ func TestQuery10_Batch(t *testing.T) {
 
 func TestNewQuery11(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		w := NewWorld()
+		NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		w := NewWorld()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -5462,7 +5462,7 @@ func TestNewQuery11(t *testing.T) {
 		w.Set(entity, componentJ{Value: 1})
 		w.Set(entity, componentK{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery11(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery11(q), []Entity{entity})
 	})
 }
 
@@ -5471,12 +5471,12 @@ func TestQuery11_With(t *testing.T) {
 		w, entities := worldOf11()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf11()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery11(q.With[marked]()), entities[1:2])
@@ -5488,11 +5488,11 @@ func TestQuery11_Without(t *testing.T) {
 		w, entities := worldOf11()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		w := NewWorld()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld11(w)
@@ -5509,12 +5509,12 @@ func TestQuery11_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf11()
 		idol := w.New()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -5524,13 +5524,13 @@ func TestQuery11_WithPair(t *testing.T) {
 		w, entities := worldOf11()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery11(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery11(q), []Entity(nil))
 	})
 }
 
@@ -5542,12 +5542,12 @@ func TestQuery11_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf11()
 
-		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -5557,7 +5557,7 @@ func TestQuery11_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -5566,7 +5566,7 @@ func TestQuery11_Pair(t *testing.T) {
 		w, entities := worldOf11()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -5580,7 +5580,7 @@ func TestQuery11_Pair(t *testing.T) {
 		w, entities := worldOf11()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -5588,15 +5588,15 @@ func TestQuery11_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[marked](w.New())
+			NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -5605,7 +5605,7 @@ func TestQuery11_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf11()
 
-		assert.Equal(t, pairsOfQuery11(ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery11(NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -5613,7 +5613,7 @@ func TestQuery11_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -5626,18 +5626,18 @@ func TestQuery11_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf11()
-		a, _, _, _, _, _, _, _, _, _, _ := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _, _, _, _, _ := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf11()
 
-		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -5647,7 +5647,7 @@ func TestQuery11_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -5655,15 +5655,15 @@ func TestQuery11_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Pairs[componentK]()
+			NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[componentA]().Pairs[componentK]()
 		}, "ecs: second wildcard of a query: ecs_test.componentK")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[marked]()
+			NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -5672,13 +5672,13 @@ func TestQuery11_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf11()
 
-		assert.Equal(t, ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Len(), 2)
+		assert.Equal(t, NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf11()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery11(q)))
 	})
@@ -5687,7 +5687,7 @@ func TestQuery11_Len(t *testing.T) {
 func TestQuery11_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf11()
-		a, b, c, d, e, f, g, h, i, j, k := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Get(entities[1])
+		a, b, c, d, e, f, g, h, i, j, k := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -5705,9 +5705,9 @@ func TestQuery11_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Without[marked]()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g, h, i, j, k := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -5724,7 +5724,7 @@ func TestQuery11_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j, k := row.Get()
 			a2, b2, c2, d2, e2, f2, g2, h2, i2, j2, k2 := q.Get(row.Entity())
@@ -5742,8 +5742,8 @@ func TestQuery11_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		w := NewWorld()
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		q.Len()
 		entities := fillWorld11(w)
 		a, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[0])
@@ -5752,7 +5752,7 @@ func TestQuery11_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -5762,7 +5762,7 @@ func TestQuery11_Get(t *testing.T) {
 
 func BenchmarkQuery11_Get(b *testing.B) {
 	w, entities := worldOf11()
-	q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+	q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -5773,7 +5773,7 @@ func TestQuery11_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf11()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
+		for row := range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
 			a, b, c, d, e, f, g, h, i, j, k := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -5794,7 +5794,7 @@ func TestQuery11_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf11()
-		for row := range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
+		for row := range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
 			a, b, c, d, e, f, g, h, i, j, k := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -5822,8 +5822,8 @@ func TestQuery11_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf11()
-		m := ecs.NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		m := NewMapper11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j, k := row.Get()
 			for range 64 {
@@ -5859,7 +5859,7 @@ func TestQuery11_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf11()
 		count := 0
-		for range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
+		for range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).All() {
 			count++
 			break
 		}
@@ -5868,7 +5868,7 @@ func TestQuery11_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -5879,7 +5879,7 @@ func TestQuery11_All(t *testing.T) {
 }
 
 func BenchmarkQuery11_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -5894,7 +5894,7 @@ func BenchmarkQuery11_All(b *testing.B) {
 		w.Set(entity, componentJ{Value: i})
 		w.Set(entity, componentK{Value: i})
 	}
-	q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+	q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -5906,8 +5906,8 @@ func BenchmarkQuery11_All(b *testing.B) {
 func TestQuery11_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf11()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j, k := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -5931,8 +5931,8 @@ func TestQuery11_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf11()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
-		var ranged []ecs.Entity
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -5941,7 +5941,7 @@ func TestQuery11_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf11()
-		for table := range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
+		for table := range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j, k := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -5974,7 +5974,7 @@ func TestQuery11_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
+		for range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
 			count++
 		}
 
@@ -5996,7 +5996,7 @@ func TestQuery11_Tables(t *testing.T) {
 		w.Set(tagged, componentJ{})
 		w.Set(tagged, componentK{})
 		count := 0
-		for range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
+		for range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
 			count++
 			break
 		}
@@ -6005,7 +6005,7 @@ func TestQuery11_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf11()
-		for range ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
+		for range NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -6015,7 +6015,7 @@ func TestQuery11_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf11()
-		q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+		q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -6026,7 +6026,7 @@ func TestQuery11_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery11_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -6041,7 +6041,7 @@ func BenchmarkQuery11_Tables(b *testing.B) {
 		w.Set(entity, componentJ{Value: i})
 		w.Set(entity, componentK{Value: i})
 	}
-	q := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
+	q := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -6054,8 +6054,8 @@ func BenchmarkQuery11_Tables(b *testing.B) {
 
 func TestQuery11_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Batch()
+		w := NewWorld()
+		batch := NewQuery11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK](w).Batch()
 		entities := fillWorld11(w)
 		w.DeleteBatch(batch)
 
@@ -6067,14 +6067,14 @@ func TestQuery11_Batch(t *testing.T) {
 
 func TestNewQuery12(t *testing.T) {
 	t.Run("makes no type an entity of the world", func(t *testing.T) {
-		w := ecs.NewWorld()
-		ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		w := NewWorld()
+		NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 
-		assert.Equal(t, nextComponent(w), nextComponent(ecs.NewWorld()))
+		assert.Equal(t, nextComponent(w), nextComponent(NewWorld()))
 	})
 	t.Run("matches the types the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		w := NewWorld()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		entity := w.New()
 		w.Set(entity, componentA{Value: 1})
 		w.Set(entity, componentB{Value: 1})
@@ -6089,7 +6089,7 @@ func TestNewQuery12(t *testing.T) {
 		w.Set(entity, componentK{Value: 1})
 		w.Set(entity, componentL{Value: 1})
 
-		assert.Equal(t, entitiesOfQuery12(q), []ecs.Entity{entity})
+		assert.Equal(t, entitiesOfQuery12(q), []Entity{entity})
 	})
 }
 
@@ -6098,12 +6098,12 @@ func TestQuery12_With(t *testing.T) {
 		w, entities := worldOf12()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).With[marked]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).With[marked]()), entities[1:2])
 	})
 	t.Run("examines the archetypes matched before again", func(t *testing.T) {
 		w, entities := worldOf12()
 		w.Add[marked](entities[1])
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		q.Len()
 
 		assert.Equal(t, entitiesOfQuery12(q.With[marked]()), entities[1:2])
@@ -6115,11 +6115,11 @@ func TestQuery12_Without(t *testing.T) {
 		w, entities := worldOf12()
 		w.Add[marked](entities[1])
 
-		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Without[marked]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Without[marked]()), entities[:1])
 	})
 	t.Run("leaves out the entities of a type the world is given after it", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		w := NewWorld()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		q.Len()
 		q.Without[marked]()
 		entities := fillWorld12(w)
@@ -6136,12 +6136,12 @@ func TestQuery12_WithPair(t *testing.T) {
 		w.AddPair[likes](entities[1], idol)
 		w.AddPair[likes](entities[0], entities[2])
 
-		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)), entities[1:2])
+		assert.Equal(t, entitiesOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)), entities[1:2])
 	})
 	t.Run("matches the pairs the world is given after it", func(t *testing.T) {
 		w, entities := worldOf12()
 		idol := w.New()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
 		q.Len()
 		w.AddPair[likes](entities[0], idol)
 
@@ -6151,13 +6151,13 @@ func TestQuery12_WithPair(t *testing.T) {
 		w, entities := worldOf12()
 		idol := w.New()
 		w.AddPair[likes](entities[0], idol)
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithPair[likes](idol)
 		q.Len()
 		w.Delete(idol)
 		w.AddPair[likes](entities[0], w.New())
 
 		assert.Equal(t, q.Len(), 0)
-		assert.Equal(t, entitiesOfQuery12(q), []ecs.Entity(nil))
+		assert.Equal(t, entitiesOfQuery12(q), []Entity(nil))
 	})
 }
 
@@ -6169,12 +6169,12 @@ func TestQuery12_WithRelation(t *testing.T) {
 		w.AddPair[owes](entities[0], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]()), entities[1:2])
+		assert.Equal(t, entitiesOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]()), entities[1:2])
 	})
 	t.Run("matches no entity for a relation the world was never given", func(t *testing.T) {
 		w, _ := worldOf12()
 
-		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]().Len(), 0)
+		assert.Equal(t, NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithRelation[likes]().Len(), 0)
 	})
 }
 
@@ -6184,7 +6184,7 @@ func TestQuery12_WithoutRelation(t *testing.T) {
 		w.AddPair[likes](entities[1], w.New())
 		w.Add[likes](entities[0])
 
-		assert.Equal(t, entitiesOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithoutRelation[likes]()), entities[:1])
+		assert.Equal(t, entitiesOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).WithoutRelation[likes]()), entities[:1])
 	})
 }
 
@@ -6193,7 +6193,7 @@ func TestQuery12_Pair(t *testing.T) {
 		w, entities := worldOf12()
 		target := w.New()
 		w.SetPair(entities[1], target, componentA{Value: 7})
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
 		var values []int
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -6207,7 +6207,7 @@ func TestQuery12_Pair(t *testing.T) {
 		w, entities := worldOf12()
 		target := w.New()
 		w.AddPair[componentA](entities[0], target)
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](target)
 		q.Len()
 		w.Delete(target)
 		w.AddPair[componentA](entities[0], w.New())
@@ -6215,15 +6215,15 @@ func TestQuery12_Pair(t *testing.T) {
 		assert.Equal(t, q.Len(), 0)
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[marked](w.New())
+			NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[marked](w.New())
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 	t.Run("panics for a term bound already", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](w.New()).Pair[componentA](w.New())
+			NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pair[componentA](w.New()).Pair[componentA](w.New())
 		}, "ecs: no term of the type: ecs_test.componentA")
 	})
 }
@@ -6232,7 +6232,7 @@ func TestQuery12_Pairs(t *testing.T) {
 	t.Run("ranges a row for each pair, by table and target", func(t *testing.T) {
 		w, entities, first, second := pairedWorldOf12()
 
-		assert.Equal(t, pairsOfQuery12(ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()), []paired{
+		assert.Equal(t, pairsOfQuery12(NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()), []paired{
 			{entities[1], second, 3},
 			{entities[0], first, 1},
 			{entities[0], second, 2},
@@ -6240,7 +6240,7 @@ func TestQuery12_Pairs(t *testing.T) {
 	})
 	t.Run("agrees with Tables", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
 		var tabled []paired
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -6253,18 +6253,18 @@ func TestQuery12_Pairs(t *testing.T) {
 	})
 	t.Run("returns the first pair of an entity from Get", func(t *testing.T) {
 		w, entities, _, _ := pairedWorldOf12()
-		a, _, _, _, _, _, _, _, _, _, _, _ := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Get(entities[0])
+		a, _, _, _, _, _, _, _, _, _, _, _ := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Get(entities[0])
 
 		assert.Equal(t, *a, componentA{Value: 1})
 	})
 	t.Run("counts each entity once", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf12()
 
-		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Len(), 2)
+		assert.Equal(t, NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Len(), 2)
 	})
 	t.Run("names no target for a query of no term bound to pairs", func(t *testing.T) {
 		w, _ := worldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		for row := range q.All() {
 			assert.True(t, row.Target().IsZero())
 		}
@@ -6274,7 +6274,7 @@ func TestQuery12_Pairs(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _, _, _ := pairedWorldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
 				entitySink = row.Target()
@@ -6282,15 +6282,15 @@ func TestQuery12_Pairs(t *testing.T) {
 		}, 0)
 	})
 	t.Run("panics for a second wildcard", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Pairs[componentL]()
+			NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[componentA]().Pairs[componentL]()
 		}, "ecs: second wildcard of a query: ecs_test.componentL")
 	})
 	t.Run("panics for a type of which the query has no term", func(t *testing.T) {
-		w := ecs.NewWorld()
+		w := NewWorld()
 		assert.PanicsWith(t, func() {
-			ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[marked]()
+			NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Pairs[marked]()
 		}, "ecs: no term of the type: ecs_test.marked")
 	})
 }
@@ -6299,13 +6299,13 @@ func TestQuery12_Len(t *testing.T) {
 	t.Run("counts the entities that have every component", func(t *testing.T) {
 		w, _ := worldOf12()
 
-		assert.Equal(t, ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Len(), 2)
+		assert.Equal(t, NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Len(), 2)
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, entities := worldOf12()
 		w.Add[marked](entities[0])
 		w.Delete(entities[1])
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 
 		assert.Equal(t, q.Len(), len(entitiesOfQuery12(q)))
 	})
@@ -6314,7 +6314,7 @@ func TestQuery12_Len(t *testing.T) {
 func TestQuery12_Get(t *testing.T) {
 	t.Run("returns the components of an entity the query matches", func(t *testing.T) {
 		w, entities := worldOf12()
-		a, b, c, d, e, f, g, h, i, j, k, l := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Get(entities[1])
+		a, b, c, d, e, f, g, h, i, j, k, l := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Get(entities[1])
 		assert.Equal(t, *a, componentA{Value: 2})
 		assert.Equal(t, *b, componentB{Value: 2})
 		assert.Equal(t, *c, componentC{Value: 2})
@@ -6333,9 +6333,9 @@ func TestQuery12_Get(t *testing.T) {
 		w.Add[marked](entities[0])
 		stale := w.New()
 		w.Delete(stale)
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Without[marked]()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Without[marked]()
 
-		for _, entity := range []ecs.Entity{entities[0], entities[2], stale, {}} {
+		for _, entity := range []Entity{entities[0], entities[2], stale, {}} {
 			a, b, c, d, e, f, g, h, i, j, k, l := q.Get(entity)
 			assert.Nil(t, a)
 			assert.Nil(t, b)
@@ -6353,7 +6353,7 @@ func TestQuery12_Get(t *testing.T) {
 	})
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j, k, l := row.Get()
 			a2, b2, c2, d2, e2, f2, g2, h2, i2, j2, k2, l2 := q.Get(row.Entity())
@@ -6372,8 +6372,8 @@ func TestQuery12_Get(t *testing.T) {
 		}
 	})
 	t.Run("matches the archetypes the world made since", func(t *testing.T) {
-		w := ecs.NewWorld()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		w := NewWorld()
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		q.Len()
 		entities := fillWorld12(w)
 		a, _, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[0])
@@ -6382,7 +6382,7 @@ func TestQuery12_Get(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, entities := worldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		assert.Allocates(t, func() {
 			a, _, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[1])
 			valueSink = a.Value
@@ -6392,7 +6392,7 @@ func TestQuery12_Get(t *testing.T) {
 
 func BenchmarkQuery12_Get(b *testing.B) {
 	w, entities := worldOf12()
-	q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+	q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 	for i := 0; b.Loop(); i++ {
 		a, _, _, _, _, _, _, _, _, _, _, _ := q.Get(entities[i%2])
 		valueSink = a.Value
@@ -6403,7 +6403,7 @@ func TestQuery12_All(t *testing.T) {
 	t.Run("ranges the entities that have every component, with them", func(t *testing.T) {
 		w, entities := worldOf12()
 		values := make([]int, 0, len(entities))
-		for row := range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
+		for row := range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
 			a, b, c, d, e, f, g, h, i, j, k, l := row.Get()
 			assert.Equal(t, *w.Get[componentA](row.Entity()), *a)
 			assert.Equal(t, a.Value, a.Value)
@@ -6425,7 +6425,7 @@ func TestQuery12_All(t *testing.T) {
 	})
 	t.Run("changes the components through the row", func(t *testing.T) {
 		w, entities := worldOf12()
-		for row := range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
+		for row := range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
 			a, b, c, d, e, f, g, h, i, j, k, l := row.Get()
 			a.Value += 10
 			b.Value += 10
@@ -6455,8 +6455,8 @@ func TestQuery12_All(t *testing.T) {
 	})
 	t.Run("keeps the row valid while the range makes entities of its archetype", func(t *testing.T) {
 		w, entities := worldOf12()
-		m := ecs.NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		m := NewMapper12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		for row := range q.All() {
 			a, b, c, d, e, f, g, h, i, j, k, l := row.Get()
 			for range 64 {
@@ -6494,7 +6494,7 @@ func TestQuery12_All(t *testing.T) {
 	t.Run("stops where the loop breaks", func(t *testing.T) {
 		w, _ := worldOf12()
 		count := 0
-		for range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
+		for range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).All() {
 			count++
 			break
 		}
@@ -6503,7 +6503,7 @@ func TestQuery12_All(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for row := range q.All() {
@@ -6514,7 +6514,7 @@ func TestQuery12_All(t *testing.T) {
 }
 
 func BenchmarkQuery12_All(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -6530,7 +6530,7 @@ func BenchmarkQuery12_All(b *testing.B) {
 		w.Set(entity, componentK{Value: i})
 		w.Set(entity, componentL{Value: i})
 	}
-	q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+	q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 	for b.Loop() {
 		for row := range q.All() {
 			a, _, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -6542,8 +6542,8 @@ func BenchmarkQuery12_All(b *testing.B) {
 func TestQuery12_Tables(t *testing.T) {
 	t.Run("ranges the entities and the columns of each archetype matched", func(t *testing.T) {
 		w, entities := worldOf12()
-		var ranged []ecs.Entity
-		for table := range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
+		var ranged []Entity
+		for table := range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j, k, l := table.Get()
 			for row, entity := range table.Entities() {
 				assert.Equal(t, a[row], *w.Get[componentA](entity))
@@ -6568,8 +6568,8 @@ func TestQuery12_Tables(t *testing.T) {
 	t.Run("agrees with All", func(t *testing.T) {
 		w, _ := worldOf12()
 		w.Add[marked](w.New())
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
-		var ranged []ecs.Entity
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		var ranged []Entity
 		for table := range q.Tables() {
 			ranged = append(ranged, table.Entities()...)
 		}
@@ -6578,7 +6578,7 @@ func TestQuery12_Tables(t *testing.T) {
 	})
 	t.Run("changes the components through the columns", func(t *testing.T) {
 		w, entities := worldOf12()
-		for table := range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
+		for table := range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
 			a, b, c, d, e, f, g, h, i, j, k, l := table.Get()
 			for row := range table.Entities() {
 				a[row].Value += 10
@@ -6613,7 +6613,7 @@ func TestQuery12_Tables(t *testing.T) {
 		w.Delete(entities[0])
 		w.Delete(entities[1])
 		count := 0
-		for range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
+		for range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
 			count++
 		}
 
@@ -6636,7 +6636,7 @@ func TestQuery12_Tables(t *testing.T) {
 		w.Set(tagged, componentK{})
 		w.Set(tagged, componentL{})
 		count := 0
-		for range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
+		for range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
 			count++
 			break
 		}
@@ -6645,7 +6645,7 @@ func TestQuery12_Tables(t *testing.T) {
 	})
 	t.Run("makes the changes asked while ranged when the range ends", func(t *testing.T) {
 		w, entities := worldOf12()
-		for range ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
+		for range NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Tables() {
 			w.Delete(entities[0])
 
 			assert.True(t, w.Contains(entities[0]))
@@ -6655,7 +6655,7 @@ func TestQuery12_Tables(t *testing.T) {
 	})
 	t.Run("allocates nothing", func(t *testing.T) {
 		w, _ := worldOf12()
-		q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+		q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 		q.Len()
 		assert.Allocates(t, func() {
 			for table := range q.Tables() {
@@ -6666,7 +6666,7 @@ func TestQuery12_Tables(t *testing.T) {
 }
 
 func BenchmarkQuery12_Tables(b *testing.B) {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	for i := range 1000 {
 		entity := w.New()
 		w.Set(entity, componentA{Value: i})
@@ -6682,7 +6682,7 @@ func BenchmarkQuery12_Tables(b *testing.B) {
 		w.Set(entity, componentK{Value: i})
 		w.Set(entity, componentL{Value: i})
 	}
-	q := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
+	q := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w)
 	for b.Loop() {
 		for table := range q.Tables() {
 			a, _, _, _, _, _, _, _, _, _, _, _ := table.Get()
@@ -6695,8 +6695,8 @@ func BenchmarkQuery12_Tables(b *testing.B) {
 
 func TestQuery12_Batch(t *testing.T) {
 	t.Run("holds the entities the query matches as a change is made", func(t *testing.T) {
-		w := ecs.NewWorld()
-		batch := ecs.NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Batch()
+		w := NewWorld()
+		batch := NewQuery12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL](w).Batch()
 		entities := fillWorld12(w)
 		w.DeleteBatch(batch)
 
@@ -6706,12 +6706,81 @@ func TestQuery12_Batch(t *testing.T) {
 	})
 }
 
+func ExampleQuery2_Without() {
+	w := NewWorld()
+	ships := NewMapper2[position, velocity](w)
+	tagged := NewMapper3[position, velocity, marked](w)
+	ships.NewBatch(3, position{}, velocity{X: 1})
+	tagged.NewBatch(2, position{}, velocity{X: 1}, marked{})
+
+	movers := NewQuery2[position, velocity](w)
+	unmarked := NewQuery2[position, velocity](w).Without[marked]()
+
+	fmt.Println(movers.Len(), unmarked.Len())
+	// Output: 5 3
+}
+
+func ExampleQuery1_WithPair() {
+	w := NewWorld()
+	people := NewMapper1[position](w)
+	singer, drummer := people.New(position{}), people.New(position{})
+	fans := []Entity{people.New(position{}), people.New(position{}), people.New(position{})}
+	w.AddPair[likes](fans[0], singer)
+	w.AddPair[likes](fans[1], singer)
+	w.AddPair[likes](fans[2], drummer)
+	ofSinger := NewQuery1[position](w).WithPair[likes](singer)
+
+	for row := range ofSinger.All() {
+		fmt.Println(row.Entity())
+	}
+	w.Delete(singer)
+	fmt.Println(ofSinger.Len())
+	// Output:
+	// 3v0
+	// 4v0
+	// 0
+}
+
+func ExampleQuery1_WithRelation() {
+	w := NewWorld()
+	people := NewMapper1[position](w)
+	singer, drummer := people.New(position{}), people.New(position{})
+	fans := []Entity{people.New(position{}), people.New(position{}), people.New(position{})}
+	w.AddPair[likes](fans[0], singer)
+	w.AddPair[likes](fans[1], singer)
+	w.AddPair[likes](fans[2], drummer)
+	ofAny := NewQuery1[position](w).WithRelation[likes]()
+
+	fmt.Println(ofAny.Len())
+	w.Delete(singer)
+	fmt.Println(ofAny.Len())
+	// Output:
+	// 3
+	// 1
+}
+
+func ExampleQuery1_Pair() {
+	w := NewWorld()
+	borrower, student, bank, friend := w.New(), w.New(), w.New(), w.New()
+	w.SetPair(borrower, bank, owes{Amount: 100})
+	w.SetPair(borrower, friend, owes{Amount: 5})
+	w.SetPair(student, bank, owes{Amount: 20})
+	toBank := NewQuery1[owes](w).Pair[owes](bank)
+
+	for row := range toBank.All() {
+		fmt.Println(row.Entity(), "owes", row.Get().Amount)
+	}
+	// Output:
+	// 2v0 owes 20
+	// 1v0 owes 100
+}
+
 func ExampleQuery1_Pairs() {
-	w := ecs.NewWorld()
+	w := NewWorld()
 	borrower, bank, friend := w.New(), w.New(), w.New()
 	w.SetPair(borrower, bank, owes{Amount: 100})
 	w.SetPair(borrower, friend, owes{Amount: 5})
-	debts := ecs.NewQuery1[owes](w).Pairs[owes]()
+	debts := NewQuery1[owes](w).Pairs[owes]()
 
 	for row := range debts.All() {
 		fmt.Println(row.Entity(), "owes", row.Target(), row.Get().Amount)
@@ -6722,9 +6791,9 @@ func ExampleQuery1_Pairs() {
 }
 
 func ExampleQuery2_All() {
-	w := ecs.NewWorld()
-	spawner := ecs.NewMapper2[position, velocity](w)
-	movers := ecs.NewQuery2[position, velocity](w)
+	w := NewWorld()
+	spawner := NewMapper2[position, velocity](w)
+	movers := NewQuery2[position, velocity](w)
 	ship := spawner.New(position{X: 1}, velocity{X: 2})
 
 	for row := range movers.All() {
@@ -6737,9 +6806,9 @@ func ExampleQuery2_All() {
 }
 
 func ExampleQuery2_Tables() {
-	w := ecs.NewWorld()
-	spawner := ecs.NewMapper2[position, velocity](w)
-	movers := ecs.NewQuery2[position, velocity](w)
+	w := NewWorld()
+	spawner := NewMapper2[position, velocity](w)
+	movers := NewQuery2[position, velocity](w)
 	ship := spawner.New(position{X: 1}, velocity{X: 2})
 
 	for table := range movers.Tables() {
@@ -6754,15 +6823,15 @@ func ExampleQuery2_Tables() {
 }
 
 func ExampleQuery2_Batch() {
-	w := ecs.NewWorld()
-	spawner := ecs.NewMapper2[position, velocity](w)
-	movers := ecs.NewQuery2[position, velocity](w)
-	tagged := ecs.NewMapper1[marked](w)
+	w := NewWorld()
+	spawner := NewMapper2[position, velocity](w)
+	movers := NewQuery2[position, velocity](w)
+	tagged := NewMapper1[marked](w)
 	all := movers.Batch()
 
 	spawner.NewBatch(3, position{}, velocity{X: 1})
 	tagged.SetBatch(all, marked{})
-	fmt.Println(ecs.NewQuery1[marked](w).Len())
+	fmt.Println(NewQuery1[marked](w).Len())
 	tagged.RemoveBatch(all)
 	w.DeleteBatch(all)
 	fmt.Println(movers.Len())
@@ -6774,13 +6843,13 @@ func ExampleQuery2_Batch() {
 // paired is a row of a query of a term bound to pairs: its entity, the target of its pair and the
 // value of the pair.
 type paired struct {
-	entity, target ecs.Entity
+	entity, target Entity
 	value          int
 }
 
 // entitiesOfQuery1 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery1[A any](q *ecs.Query1[A]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery1[A any](q *Query1[A]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -6790,7 +6859,7 @@ func entitiesOfQuery1[A any](q *ecs.Query1[A]) []ecs.Entity {
 
 // pairsOfQuery1 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery1(q *ecs.Query1[componentA]) []paired {
+func pairsOfQuery1(q *Query1[componentA]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a := row.Get()
@@ -6800,10 +6869,10 @@ func pairsOfQuery1(q *ecs.Query1[componentA]) []paired {
 	return rows
 }
 
-// pairedWorldOf1 returns a world of the entities fillWorld1 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf1() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf1 returns a world of the entities fillWorld1 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf1() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf1()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -6814,17 +6883,17 @@ func pairedWorldOf1() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf1 returns a world of the entities fillWorld1 makes, and the entities.
-func worldOf1() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf1() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld1(w)
 }
 
-// fillWorld1 makes three entities of the world and returns them: the first two with every
-// component of a Query1, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld1(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld1 makes three entities of the world and returns them: the first two with every component
+// of a Query1, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld1(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 	}
@@ -6834,8 +6903,8 @@ func fillWorld1(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery2 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery2[A, B any](q *ecs.Query2[A, B]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery2[A, B any](q *Query2[A, B]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -6845,7 +6914,7 @@ func entitiesOfQuery2[A, B any](q *ecs.Query2[A, B]) []ecs.Entity {
 
 // pairsOfQuery2 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery2(q *ecs.Query2[componentA, componentB]) []paired {
+func pairsOfQuery2(q *Query2[componentA, componentB]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _ := row.Get()
@@ -6855,10 +6924,10 @@ func pairsOfQuery2(q *ecs.Query2[componentA, componentB]) []paired {
 	return rows
 }
 
-// pairedWorldOf2 returns a world of the entities fillWorld2 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf2() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf2 returns a world of the entities fillWorld2 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf2() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf2()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -6869,17 +6938,17 @@ func pairedWorldOf2() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf2 returns a world of the entities fillWorld2 makes, and the entities.
-func worldOf2() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf2() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld2(w)
 }
 
-// fillWorld2 makes three entities of the world and returns them: the first two with every
-// component of a Query2, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld2(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld2 makes three entities of the world and returns them: the first two with every component
+// of a Query2, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld2(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -6891,8 +6960,8 @@ func fillWorld2(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery3 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery3[A, B, C any](q *ecs.Query3[A, B, C]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery3[A, B, C any](q *Query3[A, B, C]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -6902,7 +6971,7 @@ func entitiesOfQuery3[A, B, C any](q *ecs.Query3[A, B, C]) []ecs.Entity {
 
 // pairsOfQuery3 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery3(q *ecs.Query3[componentA, componentB, componentC]) []paired {
+func pairsOfQuery3(q *Query3[componentA, componentB, componentC]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _ := row.Get()
@@ -6912,10 +6981,10 @@ func pairsOfQuery3(q *ecs.Query3[componentA, componentB, componentC]) []paired {
 	return rows
 }
 
-// pairedWorldOf3 returns a world of the entities fillWorld3 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf3() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf3 returns a world of the entities fillWorld3 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf3() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf3()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -6926,17 +6995,17 @@ func pairedWorldOf3() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf3 returns a world of the entities fillWorld3 makes, and the entities.
-func worldOf3() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf3() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld3(w)
 }
 
-// fillWorld3 makes three entities of the world and returns them: the first two with every
-// component of a Query3, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld3(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld3 makes three entities of the world and returns them: the first two with every component
+// of a Query3, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld3(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -6950,8 +7019,8 @@ func fillWorld3(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery4 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery4[A, B, C, D any](q *ecs.Query4[A, B, C, D]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery4[A, B, C, D any](q *Query4[A, B, C, D]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -6961,7 +7030,7 @@ func entitiesOfQuery4[A, B, C, D any](q *ecs.Query4[A, B, C, D]) []ecs.Entity {
 
 // pairsOfQuery4 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery4(q *ecs.Query4[componentA, componentB, componentC, componentD]) []paired {
+func pairsOfQuery4(q *Query4[componentA, componentB, componentC, componentD]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _ := row.Get()
@@ -6971,10 +7040,10 @@ func pairsOfQuery4(q *ecs.Query4[componentA, componentB, componentC, componentD]
 	return rows
 }
 
-// pairedWorldOf4 returns a world of the entities fillWorld4 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf4() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf4 returns a world of the entities fillWorld4 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf4() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf4()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -6985,17 +7054,17 @@ func pairedWorldOf4() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf4 returns a world of the entities fillWorld4 makes, and the entities.
-func worldOf4() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf4() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld4(w)
 }
 
-// fillWorld4 makes three entities of the world and returns them: the first two with every
-// component of a Query4, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld4(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld4 makes three entities of the world and returns them: the first two with every component
+// of a Query4, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld4(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7011,8 +7080,8 @@ func fillWorld4(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery5 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery5[A, B, C, D, E any](q *ecs.Query5[A, B, C, D, E]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery5[A, B, C, D, E any](q *Query5[A, B, C, D, E]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7022,7 +7091,7 @@ func entitiesOfQuery5[A, B, C, D, E any](q *ecs.Query5[A, B, C, D, E]) []ecs.Ent
 
 // pairsOfQuery5 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery5(q *ecs.Query5[componentA, componentB, componentC, componentD, componentE]) []paired {
+func pairsOfQuery5(q *Query5[componentA, componentB, componentC, componentD, componentE]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _ := row.Get()
@@ -7032,10 +7101,10 @@ func pairsOfQuery5(q *ecs.Query5[componentA, componentB, componentC, componentD,
 	return rows
 }
 
-// pairedWorldOf5 returns a world of the entities fillWorld5 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf5() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf5 returns a world of the entities fillWorld5 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf5() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf5()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7046,17 +7115,17 @@ func pairedWorldOf5() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf5 returns a world of the entities fillWorld5 makes, and the entities.
-func worldOf5() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf5() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld5(w)
 }
 
-// fillWorld5 makes three entities of the world and returns them: the first two with every
-// component of a Query5, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld5(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld5 makes three entities of the world and returns them: the first two with every component
+// of a Query5, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld5(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7074,8 +7143,8 @@ func fillWorld5(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery6 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery6[A, B, C, D, E, F any](q *ecs.Query6[A, B, C, D, E, F]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery6[A, B, C, D, E, F any](q *Query6[A, B, C, D, E, F]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7085,7 +7154,7 @@ func entitiesOfQuery6[A, B, C, D, E, F any](q *ecs.Query6[A, B, C, D, E, F]) []e
 
 // pairsOfQuery6 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery6(q *ecs.Query6[componentA, componentB, componentC, componentD, componentE, componentF]) []paired {
+func pairsOfQuery6(q *Query6[componentA, componentB, componentC, componentD, componentE, componentF]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _ := row.Get()
@@ -7095,10 +7164,10 @@ func pairsOfQuery6(q *ecs.Query6[componentA, componentB, componentC, componentD,
 	return rows
 }
 
-// pairedWorldOf6 returns a world of the entities fillWorld6 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf6() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf6 returns a world of the entities fillWorld6 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf6() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf6()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7109,17 +7178,17 @@ func pairedWorldOf6() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf6 returns a world of the entities fillWorld6 makes, and the entities.
-func worldOf6() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf6() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld6(w)
 }
 
-// fillWorld6 makes three entities of the world and returns them: the first two with every
-// component of a Query6, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld6(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld6 makes three entities of the world and returns them: the first two with every component
+// of a Query6, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld6(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7139,8 +7208,8 @@ func fillWorld6(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery7 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery7[A, B, C, D, E, F, G any](q *ecs.Query7[A, B, C, D, E, F, G]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery7[A, B, C, D, E, F, G any](q *Query7[A, B, C, D, E, F, G]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7150,7 +7219,7 @@ func entitiesOfQuery7[A, B, C, D, E, F, G any](q *ecs.Query7[A, B, C, D, E, F, G
 
 // pairsOfQuery7 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery7(q *ecs.Query7[componentA, componentB, componentC, componentD, componentE, componentF, componentG]) []paired {
+func pairsOfQuery7(q *Query7[componentA, componentB, componentC, componentD, componentE, componentF, componentG]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _ := row.Get()
@@ -7160,10 +7229,10 @@ func pairsOfQuery7(q *ecs.Query7[componentA, componentB, componentC, componentD,
 	return rows
 }
 
-// pairedWorldOf7 returns a world of the entities fillWorld7 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf7() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf7 returns a world of the entities fillWorld7 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf7() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf7()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7174,17 +7243,17 @@ func pairedWorldOf7() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf7 returns a world of the entities fillWorld7 makes, and the entities.
-func worldOf7() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf7() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld7(w)
 }
 
-// fillWorld7 makes three entities of the world and returns them: the first two with every
-// component of a Query7, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld7(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld7 makes three entities of the world and returns them: the first two with every component
+// of a Query7, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld7(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7206,8 +7275,8 @@ func fillWorld7(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery8 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery8[A, B, C, D, E, F, G, H any](q *ecs.Query8[A, B, C, D, E, F, G, H]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery8[A, B, C, D, E, F, G, H any](q *Query8[A, B, C, D, E, F, G, H]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7217,7 +7286,7 @@ func entitiesOfQuery8[A, B, C, D, E, F, G, H any](q *ecs.Query8[A, B, C, D, E, F
 
 // pairsOfQuery8 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery8(q *ecs.Query8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH]) []paired {
+func pairsOfQuery8(q *Query8[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _, _ := row.Get()
@@ -7227,10 +7296,10 @@ func pairsOfQuery8(q *ecs.Query8[componentA, componentB, componentC, componentD,
 	return rows
 }
 
-// pairedWorldOf8 returns a world of the entities fillWorld8 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf8() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf8 returns a world of the entities fillWorld8 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf8() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf8()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7241,17 +7310,17 @@ func pairedWorldOf8() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf8 returns a world of the entities fillWorld8 makes, and the entities.
-func worldOf8() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf8() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld8(w)
 }
 
-// fillWorld8 makes three entities of the world and returns them: the first two with every
-// component of a Query8, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld8(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld8 makes three entities of the world and returns them: the first two with every component
+// of a Query8, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld8(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7275,8 +7344,8 @@ func fillWorld8(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery9 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery9[A, B, C, D, E, F, G, H, I any](q *ecs.Query9[A, B, C, D, E, F, G, H, I]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery9[A, B, C, D, E, F, G, H, I any](q *Query9[A, B, C, D, E, F, G, H, I]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7286,7 +7355,7 @@ func entitiesOfQuery9[A, B, C, D, E, F, G, H, I any](q *ecs.Query9[A, B, C, D, E
 
 // pairsOfQuery9 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery9(q *ecs.Query9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI]) []paired {
+func pairsOfQuery9(q *Query9[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _, _, _ := row.Get()
@@ -7296,10 +7365,10 @@ func pairsOfQuery9(q *ecs.Query9[componentA, componentB, componentC, componentD,
 	return rows
 }
 
-// pairedWorldOf9 returns a world of the entities fillWorld9 makes and two targets: the first
-// entity holds a pair of componentA of each target, of one and two, given the second first, and the
-// second entity one of the second target, of three.
-func pairedWorldOf9() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+// pairedWorldOf9 returns a world of the entities fillWorld9 makes and two targets: the first entity
+// holds a pair of componentA of each target, of one and two, given the second first, and the second
+// entity one of the second target, of three.
+func pairedWorldOf9() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf9()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7310,17 +7379,17 @@ func pairedWorldOf9() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf9 returns a world of the entities fillWorld9 makes, and the entities.
-func worldOf9() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf9() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld9(w)
 }
 
-// fillWorld9 makes three entities of the world and returns them: the first two with every
-// component of a Query9, their place from one their values, and the third with every one but the
-// last, and marked.
-func fillWorld9(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+// fillWorld9 makes three entities of the world and returns them: the first two with every component
+// of a Query9, their place from one their values, and the third with every one but the last, and
+// marked.
+func fillWorld9(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7346,8 +7415,8 @@ func fillWorld9(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery10 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery10[A, B, C, D, E, F, G, H, I, J any](q *ecs.Query10[A, B, C, D, E, F, G, H, I, J]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery10[A, B, C, D, E, F, G, H, I, J any](q *Query10[A, B, C, D, E, F, G, H, I, J]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7357,7 +7426,7 @@ func entitiesOfQuery10[A, B, C, D, E, F, G, H, I, J any](q *ecs.Query10[A, B, C,
 
 // pairsOfQuery10 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery10(q *ecs.Query10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ]) []paired {
+func pairsOfQuery10(q *Query10[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -7370,7 +7439,7 @@ func pairsOfQuery10(q *ecs.Query10[componentA, componentB, componentC, component
 // pairedWorldOf10 returns a world of the entities fillWorld10 makes and two targets: the first
 // entity holds a pair of componentA of each target, of one and two, given the second first, and the
 // second entity one of the second target, of three.
-func pairedWorldOf10() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+func pairedWorldOf10() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf10()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7381,8 +7450,8 @@ func pairedWorldOf10() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf10 returns a world of the entities fillWorld10 makes, and the entities.
-func worldOf10() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf10() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld10(w)
 }
@@ -7390,8 +7459,8 @@ func worldOf10() (*ecs.World, []ecs.Entity) {
 // fillWorld10 makes three entities of the world and returns them: the first two with every
 // component of a Query10, their place from one their values, and the third with every one but the
 // last, and marked.
-func fillWorld10(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+func fillWorld10(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7419,8 +7488,8 @@ func fillWorld10(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery11 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery11[A, B, C, D, E, F, G, H, I, J, K any](q *ecs.Query11[A, B, C, D, E, F, G, H, I, J, K]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery11[A, B, C, D, E, F, G, H, I, J, K any](q *Query11[A, B, C, D, E, F, G, H, I, J, K]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7430,7 +7499,7 @@ func entitiesOfQuery11[A, B, C, D, E, F, G, H, I, J, K any](q *ecs.Query11[A, B,
 
 // pairsOfQuery11 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery11(q *ecs.Query11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK]) []paired {
+func pairsOfQuery11(q *Query11[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -7443,7 +7512,7 @@ func pairsOfQuery11(q *ecs.Query11[componentA, componentB, componentC, component
 // pairedWorldOf11 returns a world of the entities fillWorld11 makes and two targets: the first
 // entity holds a pair of componentA of each target, of one and two, given the second first, and the
 // second entity one of the second target, of three.
-func pairedWorldOf11() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+func pairedWorldOf11() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf11()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7454,8 +7523,8 @@ func pairedWorldOf11() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf11 returns a world of the entities fillWorld11 makes, and the entities.
-func worldOf11() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf11() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld11(w)
 }
@@ -7463,8 +7532,8 @@ func worldOf11() (*ecs.World, []ecs.Entity) {
 // fillWorld11 makes three entities of the world and returns them: the first two with every
 // component of a Query11, their place from one their values, and the third with every one but the
 // last, and marked.
-func fillWorld11(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+func fillWorld11(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7494,8 +7563,8 @@ func fillWorld11(w *ecs.World) []ecs.Entity {
 }
 
 // entitiesOfQuery12 returns the entities the query ranges, in the order ranged.
-func entitiesOfQuery12[A, B, C, D, E, F, G, H, I, J, K, L any](q *ecs.Query12[A, B, C, D, E, F, G, H, I, J, K, L]) []ecs.Entity {
-	var entities []ecs.Entity
+func entitiesOfQuery12[A, B, C, D, E, F, G, H, I, J, K, L any](q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) []Entity {
+	var entities []Entity
 	for row := range q.All() {
 		entities = append(entities, row.Entity())
 	}
@@ -7505,7 +7574,7 @@ func entitiesOfQuery12[A, B, C, D, E, F, G, H, I, J, K, L any](q *ecs.Query12[A,
 
 // pairsOfQuery12 returns the rows the query ranges, each with the target of its pair and the value
 // of its first component, in the order ranged.
-func pairsOfQuery12(q *ecs.Query12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL]) []paired {
+func pairsOfQuery12(q *Query12[componentA, componentB, componentC, componentD, componentE, componentF, componentG, componentH, componentI, componentJ, componentK, componentL]) []paired {
 	var rows []paired
 	for row := range q.All() {
 		a, _, _, _, _, _, _, _, _, _, _, _ := row.Get()
@@ -7518,7 +7587,7 @@ func pairsOfQuery12(q *ecs.Query12[componentA, componentB, componentC, component
 // pairedWorldOf12 returns a world of the entities fillWorld12 makes and two targets: the first
 // entity holds a pair of componentA of each target, of one and two, given the second first, and the
 // second entity one of the second target, of three.
-func pairedWorldOf12() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
+func pairedWorldOf12() (*World, []Entity, Entity, Entity) {
 	w, entities := worldOf12()
 	first, second := w.New(), w.New()
 	w.SetPair(entities[0], second, componentA{Value: 2})
@@ -7529,8 +7598,8 @@ func pairedWorldOf12() (*ecs.World, []ecs.Entity, ecs.Entity, ecs.Entity) {
 }
 
 // worldOf12 returns a world of the entities fillWorld12 makes, and the entities.
-func worldOf12() (*ecs.World, []ecs.Entity) {
-	w := ecs.NewWorld()
+func worldOf12() (*World, []Entity) {
+	w := NewWorld()
 
 	return w, fillWorld12(w)
 }
@@ -7538,8 +7607,8 @@ func worldOf12() (*ecs.World, []ecs.Entity) {
 // fillWorld12 makes three entities of the world and returns them: the first two with every
 // component of a Query12, their place from one their values, and the third with every one but the
 // last, and marked.
-func fillWorld12(w *ecs.World) []ecs.Entity {
-	entities := []ecs.Entity{w.New(), w.New(), w.New()}
+func fillWorld12(w *World) []Entity {
+	entities := []Entity{w.New(), w.New(), w.New()}
 	for i, entity := range entities[:2] {
 		w.Set(entity, componentA{Value: i + 1})
 		w.Set(entity, componentB{Value: i + 1})
@@ -7570,8 +7639,7 @@ func fillWorld12(w *ecs.World) []ecs.Entity {
 	return entities
 }
 
-// componentA to componentL are the components of the queries and the mappers
-// tested.
+// componentA to componentL are the components of the queries and the mappers tested.
 type (
 	componentA struct{ Value int }
 	componentB struct{ Value int }
@@ -7589,6 +7657,6 @@ type (
 
 // entitySink and valueSink keep the results of the runs measured.
 var (
-	entitySink ecs.Entity
+	entitySink Entity
 	valueSink  int
 )

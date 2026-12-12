@@ -1,5 +1,3 @@
-//engine:simulation
-
 package ecs
 
 // mapping is what a mapper of any number of components is made of: its world, its components, and

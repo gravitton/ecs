@@ -1,5 +1,3 @@
-//engine:simulation
-
 package ecs
 
 // column is the elements of one component of the entities of an archetype, by their row.

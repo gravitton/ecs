@@ -1,5 +1,3 @@
-//engine:simulation
-
 package ecs
 
 import (

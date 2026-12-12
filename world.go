@@ -1,14 +1,22 @@
-//engine:simulation
-
 package ecs
 
 import "iter"
 
+// Visitor is what a world passes its state to, value by value in a fixed order: a stream that
+// hashes the values, captures them, or restores a capture into them.
+type Visitor interface {
+	// Visit is given a pointer to a value of the state, plain data or a slice of plain data:
+	// booleans, numbers, and arrays and structs of them, with no pointer, slice, string, map,
+	// interface, channel or function within. A restore puts the value back before Visit returns,
+	// a slice with its length.
+	Visit(pointer any)
+}
+
 // World is a set of entities and their components. The zero World is a world of no entity, as
 // NewWorld returns.
 type World struct {
-	// entities is the pool of the ids of the entities of the world.
-	entities entities
+	// pool is the ids of the entities of the world.
+	pool pool
 	// locations is where each entity alive lies, by its index.
 	locations locations
 	// archetypes is the archetypes the entities lie in.
@@ -26,7 +34,7 @@ type World struct {
 	epoch int
 
 	// scratch is memory reused from one call to the next, holding nothing between them: the
-	// indices of the targets a batch deleted, their pairs taken off after it.
+	// indices of the targets a batch or a restore ended, their pairs taken off after it.
 	scratch struct {
 		ended []uint32
 	}
@@ -47,7 +55,7 @@ func (w *World) New() Entity {
 
 // Contains reports whether the entity is an entity of the world, made and not deleted.
 func (w *World) Contains(entity Entity) bool {
-	return w.entities.contains(entity)
+	return w.pool.contains(entity)
 }
 
 // Delete ends the entity, its components with it. It leaves a component type alone, which never
@@ -88,9 +96,7 @@ func (w *World) Add[T any](entity Entity) {
 }
 
 // AddPair gives the entity the pair of the relation T and the target, its value the zero value of
-// T, leaving the one it has as it is. An entity holds a pair of a relation for each target. A stale
-// target is left alone as a stale entity is, and the pair is taken off the entity when the target
-// ends, so a pair names an entity alive.
+// T, leaving the one it has as it is.
 func (w *World) AddPair[T any](entity, target Entity) {
 	if !w.Contains(entity) || !w.Contains(target) {
 		return
@@ -105,10 +111,7 @@ func (w *World) AddPair[T any](entity, target Entity) {
 	}
 }
 
-// Get returns the component of type T of the entity, nil where it has none. The component is
-// changed through the pointer until the next change of the world that moves or deletes an entity:
-// an Add or Set of a type an entity lacks, a Remove, a Delete, or a mapper making an entity or
-// giving or taking components.
+// Get returns the component of type T of the entity, nil where it has none.
 func (w *World) Get[T any](entity Entity) *T {
 	if !w.Contains(entity) {
 		return nil
@@ -125,7 +128,7 @@ func (w *World) Get[T any](entity Entity) *T {
 }
 
 // GetPair returns the value of the pair of the relation T and the target the entity holds, nil
-// where it holds none, changed through the pointer as one Get returns.
+// where it holds none.
 func (w *World) GetPair[T any](entity, target Entity) *T {
 	if !w.Contains(entity) || !w.Contains(target) {
 		return nil
@@ -160,7 +163,7 @@ func (w *World) Pairs[T any](entity Entity) iter.Seq2[Entity, *T] {
 
 		a, row := w.locate(entity)
 		for _, pair := range a.pairs(relation.id) {
-			if !yield(w.entities.get(pair.id.target()), a.get[T](pair, row)) {
+			if !yield(w.pool.get(pair.id.target()), a.get[T](pair, row)) {
 				return
 			}
 		}
@@ -214,8 +217,8 @@ func (w *World) Set[T any](entity Entity, value T) {
 	}
 }
 
-// SetPair gives the entity the pair of the relation T and the target of the value, replacing the one
-// it has.
+// SetPair gives the entity the pair of the relation T and the target of the value, replacing the
+// one it has.
 func (w *World) SetPair[T any](entity, target Entity, value T) {
 	if !w.Contains(entity) || !w.Contains(target) {
 		return
@@ -268,38 +271,40 @@ func (w *World) RemovePair[T any](entity, target Entity) {
 	}
 }
 
-// Component returns the entity of the component type T, made the first time as Add and Set make
-// it. A component type is an entity of the world that holds components of its own, as any entity
-// does, and that Delete leaves alone; its index is apart from those New gives, so making a type
-// never changes the entities made after it.
+// Component returns the entity of the component type T, made the first time as World.Add and
+// World.Set make it.
 func (w *World) Component[T any]() Entity {
 	return Entity{id: w.registerComponent[T]().id}
 }
 
 // Len returns the number of entities of the world, the component types not among them.
 func (w *World) Len() int {
-	return w.entities.len()
+	return w.pool.len()
 }
 
 // Snapshot passes the state of the world to the visitor: its entities and their components,
-// archetype by archetype in the order the world made them, those of no entity left out, so worlds
-// of the same entities pass the same values whatever archetypes either made. The component types
-// and the components they hold are no state of it: a restore keeps them as they are, those made
-// since the capture among them, and empties every archetype the capture holds no entity of. It is
-// called between the ranges of queries. A capture is restored into the world it was taken from:
-// one of another world leaves this one in no state to rely on, and where it names an archetype this
-// world never made, the world passes the visitor no more values.
+// archetype by archetype in the order the world made them, those of no entity left out. Worlds made
+// by the same calls, restores among them, pass the same values, and worlds of the same entities
+// made by other calls may pass others: the values name the archetypes the world made and order the
+// components as it was first given them. The component types and the components they hold are no
+// state of it: a restore keeps them as they are, those made since the capture among them, but for
+// their pairs of the entities it ends, and empties every archetype the capture holds no entity of.
+// It is called outside the range of a query, since a restore moves the entities under it. A capture
+// is restored into the world it was taken from: one of another world leaves this one in no state to
+// rely on, and where it names an archetype this world never made, the world passes the visitor no
+// more values.
 func (w *World) Snapshot(visitor Visitor) {
 	w.epoch++
-	w.entities.snapshot(visitor)
+	w.pool.snapshot(visitor)
 	w.archetypes.snapshot(visitor, &w.locations)
+	w.unrelateTypes()
 }
 
 // new appends an entity new to the world, in the slot of the entity deleted last
 // where there is one, to the archetype with the zero element of every component, records its
 // location there, and returns it and its row.
 func (w *World) new(a *archetype) (Entity, archetypeRow) {
-	entity := w.entities.new()
+	entity := w.pool.new()
 
 	return entity, w.addToArchetype(entity, a)
 }
@@ -315,7 +320,7 @@ func (w *World) newBatch(a *archetype, count int) archetypeRow {
 
 	slots := a.extend(count)
 	for i := range slots {
-		slots[i] = w.entities.new()
+		slots[i] = w.pool.new()
 		w.locations.set(slots[i].index(), location{archetype: a.id, row: first + archetypeRow(i)})
 	}
 
@@ -333,7 +338,7 @@ func (w *World) delete(entity Entity) {
 	w.unrelate(entity.index())
 	w.removeFromArchetype(w.locate(entity))
 
-	w.entities.delete(entity)
+	w.pool.delete(entity)
 }
 
 // deleteBatch ends every entity of the batch, its components with it, and then takes the pairs of
@@ -346,7 +351,7 @@ func (w *World) deleteBatch(batch Batch) {
 		}
 
 		for _, entity := range a.entities {
-			w.entities.delete(entity)
+			w.pool.delete(entity)
 			if len(w.archetypes.related(entity.index())) > 0 {
 				w.scratch.ended = append(w.scratch.ended, entity.index())
 			}
@@ -354,6 +359,30 @@ func (w *World) deleteBatch(batch Batch) {
 		a.clear()
 	}
 
+	w.unrelateEnded()
+}
+
+// unrelateTypes takes the pairs of the targets a restore ended off the component types, which a
+// capture leaves as they are while the entities that hold one come back as it holds them.
+func (w *World) unrelateTypes() {
+	for _, a := range w.archetypes.list {
+		if !a.holdsComponents() {
+			continue
+		}
+
+		for _, c := range a.components {
+			if c.id.isPair() && !w.pool.isAlive(c.id.target()) {
+				w.scratch.ended = append(w.scratch.ended, c.id.target())
+			}
+		}
+	}
+
+	w.unrelateEnded()
+}
+
+// unrelateEnded takes every pair of the targets of scratch off the entities that hold one, and
+// empties it.
+func (w *World) unrelateEnded() {
 	for _, target := range w.scratch.ended {
 		w.unrelate(target)
 	}
@@ -467,7 +496,7 @@ func (w *World) registerComponent[T any]() component {
 		return c
 	}
 
-	entity := w.entities.newComponent()
+	entity := w.pool.newComponent()
 	c := w.components.add[T](w, entity)
 
 	tag := w.registerComponent[componentTag]()
@@ -522,14 +551,4 @@ func (w *World) unlock() {
 // isLocked reports whether a query is ranged, every command queued until it ends.
 func (w *World) isLocked() bool {
 	return w.locks > 0
-}
-
-// Visitor is what a world passes its state to, value by value in a fixed order: a stream that
-// hashes the values, captures them, or restores a capture into them.
-type Visitor interface {
-	// Visit is given a pointer to a value of the state, plain data or a slice of plain data:
-	// booleans, numbers, and arrays and structs of them, with no pointer, slice, string, map,
-	// interface, channel or function within. A restore puts the value back before Visit returns,
-	// a slice with its length.
-	Visit(pointer any)
 }

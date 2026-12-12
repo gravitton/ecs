@@ -1,5 +1,3 @@
-//engine:simulation
-
 package ecs
 
 // Batch is the entities a query matches, handed to a change of many entities at once, which reaches

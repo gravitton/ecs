@@ -1,5 +1,3 @@
-//engine:simulation
-
 package ecs
 
 // command is a change of a world: made at once, or queued while a query is ranged and made when

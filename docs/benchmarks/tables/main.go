@@ -160,8 +160,8 @@ func (r results) median(name string) (float64, bool) {
 
 // writeTable writes the table of every row at every size, the fastest time of each in bold.
 func (r results) writeTable(w io.Writer) {
-	fmt.Fprintln(w, "| Benchmark                | Entities |     gravitton | vs fastest |           ark |")
-	fmt.Fprintln(w, "|--------------------------|---------:|--------------:|-----------:|--------------:|")
+	fmt.Fprintln(w, "| Benchmark                | Entities |   gravitton | vs fastest |         ark |")
+	fmt.Fprintln(w, "|--------------------------|---------:|------------:|-----------:|------------:|")
 	for _, benchmark := range benchmarksOf(rows()) {
 		for _, size := range sizes() {
 			for _, row := range rows() {
@@ -173,8 +173,8 @@ func (r results) writeTable(w io.Writer) {
 	}
 }
 
-// writeRow writes the row at the size, and nothing where either library has no runs of it, so
-// the output of some of the benchmarks writes their rows alone.
+// writeRow writes the row at the size, the time an entity of each library, and nothing where either
+// library has no runs of it, so the output of some of the benchmarks writes their rows alone.
 func (r results) writeRow(w io.Writer, row row, size int) {
 	own, found := r.median(row.key(gravitton, row.form, size))
 	if !found {
@@ -185,14 +185,14 @@ func (r results) writeRow(w io.Writer, row row, size int) {
 		return
 	}
 
-	ownTime, otherTime := duration(own), duration(other)
+	ownTime, otherTime := perEntity(own, size), perEntity(other, size)
 	if own <= other {
 		ownTime = "**" + ownTime + "**"
 	} else {
 		otherTime = "**" + otherTime + "**"
 	}
 
-	fmt.Fprintf(w, "| %-24s | %8s | %13s | %10s | %13s |\n", row.label(), entities(size), ownTime, difference(own, other), otherTime)
+	fmt.Fprintf(w, "| %-24s | %8s | %11s | %10s | %11s |\n", row.label(), entities(size), ownTime, difference(own, other), otherTime)
 }
 
 // benchmarksOf returns the benchmarks of the rows, each once, in the order of the rows.
@@ -207,13 +207,15 @@ func benchmarksOf(rows []row) []string {
 	return benchmarks
 }
 
-// duration returns the time in microseconds, or in milliseconds from one.
-func duration(nanoseconds float64) string {
-	if nanoseconds >= 1e6 {
-		return fmt.Sprintf("%.2f ms", nanoseconds/1e6)
+// perEntity returns the time of the whole work divided by the entities, in nanoseconds, with two
+// decimals below ten.
+func perEntity(nanoseconds float64, size int) string {
+	each := nanoseconds / float64(size)
+	if each < 10 {
+		return fmt.Sprintf("%.2f ns", each)
 	}
 
-	return fmt.Sprintf("%.1f µs", nanoseconds/1e3)
+	return fmt.Sprintf("%.1f ns", each)
 }
 
 // difference returns how much longer the own time is than the other, in percent, signed.

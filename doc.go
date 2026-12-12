@@ -9,11 +9,11 @@
 // A component is a value an entity holds, one of each type: [World.Add] gives it at its zero value,
 // [World.Set] gives it with a value or replaces the one there, and [World.Remove] takes it off, the
 // entity staying. The entities of the same set of components lie together, each type in a slice of
-// its own. A component type is an entity of the world too, made the first time Add or Set is given
-// the type and returned by [World.Component]; reading a type the world was never given makes it
-// none. A type holds components of its own and is the target of pairs, as any entity, but it never
-// ends and is counted by no [World.Len], and its index is apart from those [World.New] gives, so
-// making a type never changes which entity New makes next.
+// its own. A component type is an entity of the world too, made the first time the world is given
+// the type, by a change or a mapper, and returned by [World.Component]; a read or a query of a type
+// the world was never given does not make it one. A type holds components of its own and is the
+// target of pairs, as any entity, but it never ends and is counted by no [World.Len], and its index
+// is apart from those [World.New] gives, so making a type never changes which entity it makes next.
 //
 // A query, [Query1] to [Query12], ranges the entities that have its components, narrowed by
 // [Query1.With] and [Query1.Without], archetype by archetype in the order the world made them,
@@ -41,26 +41,32 @@
 // While a query is ranged, no entity moves under the loop that visits it, so every pointer a range
 // gives stays valid: a change of the world asked in a range, or in a range nested in it, is queued,
 // and the changes are made in the order asked when the outermost range ends, a change of an entity
-// deleted before its turn left out. Until then the world reads as it was. New alone is made at
-// once, an entity of no component, which a mapper's New gives its components when the range ends;
-// a batch reaches the entities its query matches as its change is made. A component is changed
-// through the row of a range, or a pointer Get returned, at once. The queue is kept from one range
-// to the next, so ranges that change no more than the ones before allocate nothing.
+// deleted before its turn left out. Until then the world reads as it was. [World.New] alone is made
+// at once, an entity of no component, which [Mapper1.New] gives its components when the range ends;
+// a batch reaches the entities its query matches as its change is made. The queue is kept from one
+// range to the next, so ranges that change no more than the ones before allocate nothing.
+//
+// A component is changed in place, at once, through a pointer a Get returns or a row or a table
+// of a range gives. A pointer of a range stays valid until the range ends, and one of a Get until
+// the world moves or deletes an entity: any change may, but [World.New] and an Add or Set, of the
+// world or a mapper, that gives an entity only components or pairs it has, and a restore does.
 //
 // Every change leaves a stale handle and the zero Entity alone, and every read answers for them as
 // for an entity of no component.
 //
 // [World.Snapshot] passes the state of a world to a [Visitor], which hashes it, captures it, or
-// restores a capture the same process made: the entities and their components, so a restore gives
-// back the entities New makes next too. The component types and the components they hold are the
-// program's, not the simulation's: a restore keeps them as they are, and the world passes none of
-// them, nor the archetypes of no entity. A query of a pair whose target a restore brings back
-// ranges its entities again.
+// restores a capture of the same world: the entities and their components, so a restore gives back
+// the entities [World.New] makes next too, and worlds made by the same calls pass the same values.
+// The component types and the components they hold are the program's, not the simulation's: a
+// restore keeps them as they are, but for their pairs of the entities it ends, and the world passes
+// none of them, nor the archetypes of no entity. A query of a pair whose target a restore brings
+// back ranges its entities again.
 //
 // A world is changed in place and is not safe for concurrent use. It panics only with
-// [ErrOtherWorld], for a batch of a query of another world, a query with [ErrNoTerm], for Pair or
-// Pairs of a type of which it has no term left unbound, and [ErrTwoWildcards], for Pairs called a
-// second time. A visitor may panic for a component that is not plain data.
+// [ErrOtherWorld], for a batch of a query of another world, and a query only with an error that
+// wraps [ErrNoTerm], for Pair or Pairs of a type of which it has no term left unbound, or
+// [ErrTwoWildcards], for Pairs called a second time. A visitor may panic for a component that is
+// not plain data.
 package ecs
 
 //go:generate go run ./internal/generator

@@ -125,8 +125,7 @@ equals an entity made after. A component type is an entity too, returned by `Com
 a := w.New()
 w.Delete(a)
 b := w.New()
-w.Contains(a) // false
-a == b        // false
+fmt.Println(w.Contains(a), a == b) // false false
 ```
 
 ### Queries
@@ -135,6 +134,8 @@ A query ranges the tables that hold its components, narrowed by `With` and `With
 looks at an entity of another table:
 
 ```go
+type marked struct{}
+
 rocks := ecs.NewMapper1[position](w)
 ships := ecs.NewMapper2[position, velocity](w)
 tagged := ecs.NewMapper3[position, velocity, marked](w)
@@ -195,7 +196,8 @@ tagger.Set(probe, velocity{Y: 1}, marked{})
 </p>
 
 So a system that runs every tick keeps a `Query1` to read a component and a `Mapper1` to give or
-take one: both look the type up once, where `World.Get`, `Set` and `Remove` look it up on every call.
+take one: both look the type up once, where `World.Get`, `Has`, `Set`, `Add` and `Remove` look it
+up on every call.
 
 ### Batches
 
@@ -231,6 +233,8 @@ holds one pair of a relation for each target, and the holders of one pair lie to
 a component do. A query narrows to one target or to any, and a pair goes when its target does:
 
 ```go
+type likes struct{}
+
 people := ecs.NewMapper1[position](w)
 singer, drummer := people.New(position{}), people.New(position{})
 fans := []ecs.Entity{people.New(position{}), people.New(position{}), people.New(position{})}
@@ -259,6 +263,10 @@ the pair of one target, and `Pairs` from every pair, a row for each whose `Targe
 target. `World.Pairs` ranges the pairs of one entity:
 
 ```go
+type owes struct {
+	Amount int
+}
+
 people := ecs.NewMapper1[position](w)
 borrower, student := people.New(position{}), people.New(position{})
 bank, friend := people.New(position{}), people.New(position{})
@@ -360,51 +368,54 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 
 <!-- benchmarks -->
 
-| Benchmark                | Entities |     gravitton | vs fastest |           ark |
-|--------------------------|---------:|--------------:|-----------:|--------------:|
-| Get                      |    1,000 |        6.6 µs |      +327% |    **1.6 µs** |
-| Get, world               |    1,000 |       11.5 µs |      +637% |    **1.6 µs** |
-| Get                      |  100,000 |      953.4 µs |      +144% |  **390.9 µs** |
-| Get, world               |  100,000 |       1.69 ms |      +331% |  **390.9 µs** |
-| Set                      |    1,000 |        7.4 µs |      +188% |    **2.6 µs** |
-| Set, world               |    1,000 |       13.2 µs |      +411% |    **2.6 µs** |
-| Set                      |  100,000 |       1.06 ms |      +112% |  **497.4 µs** |
-| Set, world               |  100,000 |       1.52 ms |      +206% |  **497.4 µs** |
-| Query                    |    1,000 |    **2.1 µs** |        -3% |        2.2 µs |
-| Query, columns           |    1,000 |    **0.5 µs** |       -18% |        0.6 µs |
-| Query                    |  100,000 |  **227.0 µs** |        ±0% |      227.8 µs |
-| Query, columns           |  100,000 |   **56.4 µs** |        -1% |       56.7 µs |
-| QueryFragmented          |    1,000 |    **2.3 µs** |        -6% |        2.4 µs |
-| QueryFragmented, columns |    1,000 |    **0.6 µs** |       -39% |        1.0 µs |
-| QueryFragmented          |  100,000 |      226.7 µs |        ±0% |  **226.4 µs** |
-| QueryFragmented, columns |  100,000 |   **55.9 µs** |        -2% |       57.2 µs |
-| NewDelete                |    1,000 |       29.4 µs |       +21% |   **24.3 µs** |
-| NewDelete, batch         |    1,000 |    **6.3 µs** |       -11% |        7.1 µs |
-| NewDelete                |  100,000 |       3.02 ms |       +18% |   **2.56 ms** |
-| NewDelete, batch         |  100,000 |  **670.9 µs** |       -14% |      779.0 µs |
-| AddRemove                |    1,000 |   **49.0 µs** |       -16% |       58.2 µs |
-| AddRemove, batch         |    1,000 |    **3.2 µs** |       -29% |        4.5 µs |
-| AddRemove, world         |    1,000 |       75.0 µs |       +29% |   **58.2 µs** |
-| AddRemove                |  100,000 |   **5.03 ms** |       -16% |       5.97 ms |
-| AddRemove, batch         |  100,000 |  **320.8 µs** |       -30% |      458.8 µs |
-| AddRemove, world         |  100,000 |       6.88 ms |       +15% |   **5.97 ms** |
-| AddRemove2               |    1,000 |   **53.4 µs** |       -10% |       59.5 µs |
-| AddRemove2, batch        |    1,000 |    **3.7 µs** |       -17% |        4.5 µs |
-| AddRemove2               |  100,000 |   **5.34 ms** |       -11% |       6.02 ms |
-| AddRemove2, batch        |  100,000 |  **370.0 µs** |       -20% |      461.2 µs |
-| DeleteInQuery            |    1,000 |       26.3 µs |       +86% |   **14.1 µs** |
-| DeleteInQuery            |  100,000 |       2.65 ms |       +84% |   **1.45 ms** |
+| Benchmark                | Entities |   gravitton | vs fastest |         ark |
+|--------------------------|---------:|------------:|-----------:|------------:|
+| Get                      |    1,000 |     3.78 ns |      +140% | **1.58 ns** |
+| Get, world               |    1,000 |     11.3 ns |      +616% | **1.58 ns** |
+| Get                      |  100,000 |     6.40 ns |        +1% | **6.32 ns** |
+| Get, world               |  100,000 |     16.6 ns |      +163% | **6.32 ns** |
+| Set                      |    1,000 |     7.44 ns |      +181% | **2.64 ns** |
+| Set, world               |    1,000 |     13.3 ns |      +402% | **2.64 ns** |
+| Set                      |  100,000 |     10.1 ns |       +92% | **5.24 ns** |
+| Set, world               |  100,000 |     15.5 ns |      +195% | **5.24 ns** |
+| Query                    |    1,000 | **2.15 ns** |        -2% |     2.20 ns |
+| Query, columns           |    1,000 | **0.46 ns** |       -19% |     0.57 ns |
+| Query                    |  100,000 |     2.36 ns |        +4% | **2.27 ns** |
+| Query, columns           |  100,000 | **0.55 ns** |        -2% |     0.57 ns |
+| QueryFragmented          |    1,000 | **2.26 ns** |        -6% |     2.41 ns |
+| QueryFragmented, columns |    1,000 | **0.60 ns** |       -39% |     0.97 ns |
+| QueryFragmented          |  100,000 |     2.39 ns |        +5% | **2.26 ns** |
+| QueryFragmented, columns |  100,000 | **0.56 ns** |        -1% |     0.57 ns |
+| NewDelete                |    1,000 |     29.4 ns |       +21% | **24.2 ns** |
+| NewDelete, batch         |    1,000 | **6.44 ns** |        -9% |     7.09 ns |
+| NewDelete                |  100,000 |     30.2 ns |       +22% | **24.8 ns** |
+| NewDelete, batch         |  100,000 | **7.00 ns** |        -8% |     7.63 ns |
+| AddRemove                |    1,000 | **47.2 ns** |       -17% |     56.8 ns |
+| AddRemove, batch         |    1,000 | **3.14 ns** |       -30% |     4.47 ns |
+| AddRemove, world         |    1,000 |     63.1 ns |       +11% | **56.8 ns** |
+| AddRemove                |  100,000 | **47.7 ns** |       -17% |     57.5 ns |
+| AddRemove, batch         |  100,000 | **3.19 ns** |       -30% |     4.59 ns |
+| AddRemove, world         |  100,000 |     64.1 ns |       +11% | **57.5 ns** |
+| AddRemove2               |    1,000 | **53.3 ns** |       -10% |     59.4 ns |
+| AddRemove2, batch        |    1,000 | **3.82 ns** |       -15% |     4.50 ns |
+| AddRemove2               |  100,000 | **53.5 ns** |       -11% |     60.3 ns |
+| AddRemove2, batch        |  100,000 | **3.70 ns** |       -20% |     4.61 ns |
+| DeleteInQuery            |    1,000 |     26.2 ns |       +85% | **14.2 ns** |
+| DeleteInQuery, collected |    1,000 |     16.8 ns |       +19% | **14.2 ns** |
+| DeleteInQuery            |  100,000 |     26.3 ns |       +81% | **14.5 ns** |
+| DeleteInQuery, collected |  100,000 |     19.0 ns |       +31% | **14.5 ns** |
 
 <!-- /benchmarks -->
 
 The work of each benchmark, the machine and how to read the table are in the
-[benchmarks module][link-benchmarks], against [mlange-42/ark][link-ark].
+[benchmarks module](docs/benchmarks/README.md), against [mlange-42/ark][link-mlange-ark].
 
 ## Resources
 
-- [Flecs][link-flecs] – the model: component types as entities, pairs of a relation and a target,
-  their cleanup when the target ends, and the names of the operations.
-- [Ark][link-ark] – the archetype ECS of Go measured against, its mappers, batches and tables.
+- [Flecs][link-flecs-docs] – the model: component types as entities, pairs of a relation and a
+  target, their cleanup when the target ends, and the names of the operations.
+- [Ark][link-mlange-ark] – the archetype ECS of Go measured against, its mappers, batches and
+  tables.
 
 ## Credits
 
@@ -430,6 +441,5 @@ The MIT License (MIT). Please see [License File][link-licence] for more informat
 [link-workflow]:            https://github.com/gravitton/ecs/actions
 [link-go-dev-reference]:    https://pkg.go.dev/github.com/gravitton/ecs
 [link-coverage]:            https://coveralls.io/github/gravitton/ecs
-[link-benchmarks]:          docs/benchmarks/README.md
-[link-flecs]:               https://www.flecs.dev/flecs/
-[link-ark]:                 https://github.com/mlange-42/ark
+[link-flecs-docs]:          https://www.flecs.dev/flecs/
+[link-mlange-ark]:          https://github.com/mlange-42/ark
