@@ -45,7 +45,7 @@ func components(t theme, w *ecs.World) []component {
 	return []component{
 		{name: "position", color: t.sectors[4], value: valueOf[position](w)},
 		{name: "velocity", color: t.sectors[2], value: valueOf[velocity](w)},
-		{name: "marked", color: t.sectors[0], value: valueOf[marked](w)},
+		{name: "marked", color: t.sectors[1], value: valueOf[marked](w)},
 	}
 }
 

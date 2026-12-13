@@ -141,8 +141,8 @@ func (w *World) GetPair[T any](entity, target Entity) *T {
 }
 
 // Pairs returns an iterator over the pairs of the relation T the entity holds, the target and the
-// value of each, in the order of their targets' slots, none for a stale handle. While it is ranged,
-// the world is locked as by the range of a query.
+// value of each, in the order of their targets' slots. While it is ranged, the world is locked as
+// by the range of a query.
 func (w *World) Pairs[T any](entity Entity) iter.Seq2[Entity, *T] {
 	return func(yield func(Entity, *T) bool) {
 		if !w.Contains(entity) {
@@ -267,8 +267,8 @@ func (w *World) RemovePair[T any](entity, target Entity) {
 	}
 }
 
-// Component returns the entity of the component type T, made the first time as World.Add and
-// World.Set make it.
+// Component returns the entity of the component type T, making T a component where the world was
+// never given it.
 func (w *World) Component[T any]() Entity {
 	return Entity{id: w.registerComponent[T]().id}
 }

@@ -66,7 +66,7 @@ func (q *Query{{.N}}[{{.Types}}]) WithoutRelation[T any]() *Query{{.N}}[{{.Types
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
+// Pair makes the query read T from the pair of the relation T and the target in place of the component T, in its
 // first term of T, and returns it. Once the target ends, the query matches no entity. It panics with
 // an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query{{.N}}[{{.Types}}]) Pair[T any](target Entity) *Query{{.N}}[{{.Types}}] {
@@ -96,7 +96,7 @@ func (q *Query{{.N}}[{{.Types}}]) Len() int {
 }
 
 // Get returns {{if eq .N "1"}}the component{{else}}the components{{end}} of the entity where the query matches it, {{if eq .N "1"}}nil{{else}}all nil{{end}} where it does
-// not or the handle is stale; through Query{{.N}}.Pairs, those of its first pair.
+// not; through Query{{.N}}.Pairs, those of its first pair.
 func (q *Query{{.N}}[{{.Types}}]) Get(entity Entity) ({{range $i, $l := .Letters}}{{if $i}}, {{end}}*{{$l}}{{end}}) {
 	q.refresh()
 

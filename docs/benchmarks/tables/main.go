@@ -160,8 +160,8 @@ func (r results) median(name string) (float64, bool) {
 
 // writeTable writes the table of every row at every size, the fastest time of each in bold.
 func (r results) writeTable(w io.Writer) {
-	fmt.Fprintln(w, "| Benchmark                | Entities |   gravitton | vs fastest |         ark |")
-	fmt.Fprintln(w, "|--------------------------|---------:|------------:|-----------:|------------:|")
+	fmt.Fprintln(w, "| Benchmark                | Entities | gravitton/ecs | vs fastest | mlange-42/ark |")
+	fmt.Fprintln(w, "|--------------------------|---------:|--------------:|-----------:|--------------:|")
 	for _, benchmark := range benchmarksOf(rows()) {
 		for _, size := range sizes() {
 			for _, row := range rows() {
@@ -192,7 +192,7 @@ func (r results) writeRow(w io.Writer, row row, size int) {
 		otherTime = "**" + otherTime + "**"
 	}
 
-	fmt.Fprintf(w, "| %-24s | %8s | %11s | %10s | %11s |\n", row.label(), entities(size), ownTime, difference(own, other), otherTime)
+	fmt.Fprintf(w, "| %-24s | %8s | %13s | %10s | %13s |\n", row.label(), entities(size), ownTime, difference(own, other), otherTime)
 }
 
 // benchmarksOf returns the benchmarks of the rows, each once, in the order of the rows.

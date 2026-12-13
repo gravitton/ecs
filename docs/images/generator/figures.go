@@ -100,7 +100,7 @@ func batches(t theme) []*panel {
 	w := ecs.NewWorld()
 	rocks := ecs.NewMapper1[position](w)
 	spawner := ecs.NewMapper2[position, velocity](w)
-	tagged := ecs.NewMapper1[marked](w)
+	marker := ecs.NewMapper1[marked](w)
 	movers := ecs.NewQuery2[position, velocity](w)
 	all := movers.Batch()
 	columns := components(t, w)
@@ -109,14 +109,18 @@ func batches(t theme) []*panel {
 	spawner.NewBatch(3, position{}, velocity{X: 1})
 	made := tablesPanel(t, "spawner.NewBatch(3, …)")
 	made.tables(tablesOf(w, columns), entitiesOf(movers.Tables()))
+	made.note = fmt.Sprintf("%d entities made in one table", movers.Len())
 
-	tagged.SetBatch(all, marked{})
-	set := tablesPanel(t, "tagged.SetBatch(all, marked{})")
+	marker.SetBatch(all, marked{})
+	set := tablesPanel(t, "marker.SetBatch(all, marked{})")
 	set.tables(tablesOf(w, columns), entitiesOf(movers.Tables()))
+	set.note = fmt.Sprintf("%d entities moved together", movers.Len())
 
+	moved := movers.Len()
 	w.DeleteBatch(all)
 	deleted := tablesPanel(t, "w.DeleteBatch(all)")
 	deleted.tables(tablesOf(w, columns), entitiesOf(movers.Tables()))
+	deleted.note = fmt.Sprintf("%d entities deleted, the rocks left alone", moved)
 
 	return []*panel{made, set, deleted}
 }
@@ -194,6 +198,7 @@ func deferred(t theme) []*panel {
 	movers := ecs.NewQuery2[position, velocity](w)
 	columns := components(t, w)
 
+	before := entitiesOf(movers.Tables())
 	var asked []ecs.Entity
 	var during []table
 	for row := range movers.All() {
@@ -209,8 +214,14 @@ func deferred(t theme) []*panel {
 	inside.note = fmt.Sprintf("%d deletes queued, the world read as it was", len(asked))
 
 	after := tablesPanel(t, "for row := range movers.All() { … }")
-	after.tables(tablesOf(w, columns), entitiesOf(movers.Tables()))
-	after.note = "made as the range ends"
+	var moved []ecs.Entity
+	for i, e := range entitiesOf(movers.Tables()) {
+		if before[i] != e {
+			moved = append(moved, e)
+		}
+	}
+	after.tables(tablesOf(w, columns), moved)
+	after.note = "made as the range ends, the last row moved into a freed one"
 
 	return []*panel{inside, after}
 }

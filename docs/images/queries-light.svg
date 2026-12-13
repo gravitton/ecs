@@ -55,11 +55,11 @@
 <text x="164.0" y="217.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{1 0}</text>
 <polygon points="128.0,224.4 200.0,224.4 200.0,246.4 128.0,246.4" fill="#d6ebcb" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="164.0" y="239.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{1 0}</text>
-<polygon points="200.0,180.4 272.0,180.4 272.0,202.4 200.0,202.4" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="200.0,180.4 272.0,180.4 272.0,202.4 200.0,202.4" fill="#f4e7b5" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="236.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">marked</text>
-<polygon points="200.0,202.4 272.0,202.4 272.0,224.4 200.0,224.4" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="200.0,202.4 272.0,202.4 272.0,224.4 200.0,224.4" fill="#f4e7b5" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="236.0" y="217.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
-<polygon points="200.0,224.4 272.0,224.4 272.0,246.4 200.0,246.4" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="200.0,224.4 272.0,224.4 272.0,246.4 200.0,246.4" fill="#f4e7b5" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="236.0" y="239.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">{}</text>
 <polygon points="0.0,180.4 272.0,180.4 272.0,246.4 0.0,246.4" fill="none" stroke="#e8883a" stroke-width="2.5" stroke-linejoin="round"/>
 </g>
@@ -121,7 +121,7 @@
 <text x="164.0" y="217.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{1 0}</text>
 <polygon points="128.0,224.4 200.0,224.4 200.0,246.4 128.0,246.4" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="164.0" y="239.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{1 0}</text>
-<polygon points="200.0,180.4 272.0,180.4 272.0,202.4 200.0,202.4" fill="#f9dcc0" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
+<polygon points="200.0,180.4 272.0,180.4 272.0,202.4 200.0,202.4" fill="#f4e7b5" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="236.0" y="195.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#1c1713">marked</text>
 <polygon points="200.0,202.4 272.0,202.4 272.0,224.4 200.0,224.4" fill="#e6e0d9" stroke="#cfc7be" stroke-width="1" stroke-linejoin="round"/>
 <text x="236.0" y="217.2" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" text-anchor="middle" fill="#8a8178">{}</text>

@@ -9,7 +9,6 @@ type Mapper{{.N}}[{{.Constraints}}] struct {
 }
 
 // NewMapper{{.N}} returns the mapper of {{.Components}} of the entities of the world.
-// A type the world was never given is made an entity of the world, as World.Add and World.Set do.
 func NewMapper{{.N}}[{{.Constraints}}](world *World) *Mapper{{.N}}[{{.Types}}] {
 {{- range .Letters}}
 	{{lower .}} := world.registerComponent[{{.}}]()

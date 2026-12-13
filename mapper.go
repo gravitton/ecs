@@ -7,8 +7,7 @@ type Mapper1[A any] struct {
 	mapping mapping
 }
 
-// NewMapper1 returns the mapper of the component A of the entities of the world. A type the world
-// was never given is made an entity of the world, as World.Add and World.Set do.
+// NewMapper1 returns the mapper of the component A of the entities of the world.
 func NewMapper1[A any](world *World) *Mapper1[A] {
 	a := world.registerComponent[A]()
 
@@ -169,8 +168,7 @@ type Mapper2[A, B any] struct {
 	mapping mapping
 }
 
-// NewMapper2 returns the mapper of the components A and B of the entities of the world. A type the
-// world was never given is made an entity of the world, as World.Add and World.Set do.
+// NewMapper2 returns the mapper of the components A and B of the entities of the world.
 func NewMapper2[A, B any](world *World) *Mapper2[A, B] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -340,8 +338,7 @@ type Mapper3[A, B, C any] struct {
 	mapping mapping
 }
 
-// NewMapper3 returns the mapper of the components A, B and C of the entities of the world. A type
-// the world was never given is made an entity of the world, as World.Add and World.Set do.
+// NewMapper3 returns the mapper of the components A, B and C of the entities of the world.
 func NewMapper3[A, B, C any](world *World) *Mapper3[A, B, C] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -519,8 +516,7 @@ type Mapper4[A, B, C, D any] struct {
 	mapping mapping
 }
 
-// NewMapper4 returns the mapper of the components A, B, C and D of the entities of the world. A
-// type the world was never given is made an entity of the world, as World.Add and World.Set do.
+// NewMapper4 returns the mapper of the components A, B, C and D of the entities of the world.
 func NewMapper4[A, B, C, D any](world *World) *Mapper4[A, B, C, D] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -706,8 +702,7 @@ type Mapper5[A, B, C, D, E any] struct {
 	mapping mapping
 }
 
-// NewMapper5 returns the mapper of the components A, B, C, D and E of the entities of the world. A
-// type the world was never given is made an entity of the world, as World.Add and World.Set do.
+// NewMapper5 returns the mapper of the components A, B, C, D and E of the entities of the world.
 func NewMapper5[A, B, C, D, E any](world *World) *Mapper5[A, B, C, D, E] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -902,7 +897,6 @@ type Mapper6[A, B, C, D, E, F any] struct {
 }
 
 // NewMapper6 returns the mapper of the components A, B, C, D, E and F of the entities of the world.
-// A type the world was never given is made an entity of the world, as World.Add and World.Set do.
 func NewMapper6[A, B, C, D, E, F any](world *World) *Mapper6[A, B, C, D, E, F] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -1105,8 +1099,7 @@ type Mapper7[A, B, C, D, E, F, G any] struct {
 }
 
 // NewMapper7 returns the mapper of the components A, B, C, D, E, F and G of the entities of the
-// world. A type the world was never given is made an entity of the world, as World.Add and
-// World.Set do.
+// world.
 func NewMapper7[A, B, C, D, E, F, G any](world *World) *Mapper7[A, B, C, D, E, F, G] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -1317,8 +1310,7 @@ type Mapper8[A, B, C, D, E, F, G, H any] struct {
 }
 
 // NewMapper8 returns the mapper of the components A, B, C, D, E, F, G and H of the entities of the
-// world. A type the world was never given is made an entity of the world, as World.Add and
-// World.Set do.
+// world.
 func NewMapper8[A, B, C, D, E, F, G, H any](world *World) *Mapper8[A, B, C, D, E, F, G, H] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -1537,8 +1529,7 @@ type Mapper9[A, B, C, D, E, F, G, H, I any] struct {
 }
 
 // NewMapper9 returns the mapper of the components A, B, C, D, E, F, G, H and I of the entities of
-// the world. A type the world was never given is made an entity of the world, as World.Add and
-// World.Set do.
+// the world.
 func NewMapper9[A, B, C, D, E, F, G, H, I any](world *World) *Mapper9[A, B, C, D, E, F, G, H, I] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -1765,8 +1756,7 @@ type Mapper10[A, B, C, D, E, F, G, H, I, J any] struct {
 }
 
 // NewMapper10 returns the mapper of the components A, B, C, D, E, F, G, H, I and J of the entities
-// of the world. A type the world was never given is made an entity of the world, as World.Add and
-// World.Set do.
+// of the world.
 func NewMapper10[A, B, C, D, E, F, G, H, I, J any](world *World) *Mapper10[A, B, C, D, E, F, G, H, I, J] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -2001,8 +1991,7 @@ type Mapper11[A, B, C, D, E, F, G, H, I, J, K any] struct {
 }
 
 // NewMapper11 returns the mapper of the components A, B, C, D, E, F, G, H, I, J and K of the
-// entities of the world. A type the world was never given is made an entity of the world, as
-// World.Add and World.Set do.
+// entities of the world.
 func NewMapper11[A, B, C, D, E, F, G, H, I, J, K any](world *World) *Mapper11[A, B, C, D, E, F, G, H, I, J, K] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()
@@ -2245,8 +2234,7 @@ type Mapper12[A, B, C, D, E, F, G, H, I, J, K, L any] struct {
 }
 
 // NewMapper12 returns the mapper of the components A, B, C, D, E, F, G, H, I, J, K and L of the
-// entities of the world. A type the world was never given is made an entity of the world, as
-// World.Add and World.Set do.
+// entities of the world.
 func NewMapper12[A, B, C, D, E, F, G, H, I, J, K, L any](world *World) *Mapper12[A, B, C, D, E, F, G, H, I, J, K, L] {
 	a := world.registerComponent[A]()
 	b := world.registerComponent[B]()

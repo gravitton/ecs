@@ -15,7 +15,7 @@
 [![Go Version][ico-go-version]][link-go]
 [![Software License][ico-license]][link-licence]
 
-An entity component system: entities as handles, their components in typed columns of archetypes, ranged by queries, changed by mappers and batches, related by pairs and snapshotted whole
+Archetype entity component system: typed component columns, queries, relationships, batches and snapshots
 
 <hr>
 
@@ -25,7 +25,7 @@ An entity component system: entities as handles, their components in typed colum
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
-  <img alt="The tiles of a map as entities, each with its cell: every tile coloured by the table Tables yields it in, the walls a query With wall returns, and the walls holding a pair of near and the scout, those within six cells of it" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
+  <img alt="The scout fires a fan of eleven bullets, entities of a position and a velocity, and the goal, in a table of its own with a goal tag too, drifts down: one query moves them all by their velocities every tick, and the bullets that reach a wall or the edge of the map are deleted in the range, one still flying after eleven ticks" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
 </picture>
 <br>
 <sub>Every picture in this README is drawn from what the package returns for the call beside it.</sub>
@@ -40,6 +40,8 @@ An entity component system: entities as handles, their components in typed colum
 - **Batches** – many entities changed or deleted at once, the rows of a table moved together.
 - **Deferred changes** – a change asked while a query is ranged is made when the range ends.
 - **Snapshots** – entities and components passed in a fixed order to be hashed, captured or restored.
+- **Deterministic** – the same calls give the same handles, tables and ranges on every run.
+- **No allocation once grown** – ranges, moves and queued changes reuse their memory tick after tick.
 - **Entities as handles** – plain data, a handle to a deleted entity known to be stale, never another.
 - **Components of any type** – no registration and no limit, each type an entity of the world itself.
 
@@ -117,15 +119,16 @@ w.Delete(probe)             // right
 
 ### Entities
 
-An entity is a handle, plain data to keep anywhere. A handle kept past a delete is stale: every
-change leaves it alone, every read answers for it as for an entity of no component, and it never
-equals an entity made after. A component type is an entity too, returned by `Component[T]`:
+An entity is a handle, plain data to keep anywhere, printed as the index of its slot and the
+generation of the slot. A handle kept past a delete is stale: every change leaves it alone, every
+read answers for it as for an entity of no component, and it never equals the entity made in its
+slot after. A component type is an entity too, returned by `Component[T]`:
 
 ```go
 a := w.New()
 w.Delete(a)
 b := w.New()
-fmt.Println(w.Contains(a), a == b) // false false
+fmt.Println(a, b, w.Contains(a)) // 1v0 1v1 false
 ```
 
 ### Queries
@@ -207,12 +210,12 @@ entities of a table together, a column at a time:
 ```go
 rocks := ecs.NewMapper1[position](w)
 spawner := ecs.NewMapper2[position, velocity](w)
-tagged := ecs.NewMapper1[marked](w)
+marker := ecs.NewMapper1[marked](w)
 all := movers.Batch()
 
 rocks.NewBatch(2, position{})
 spawner.NewBatch(3, position{}, velocity{X: 1}) // left
-tagged.SetBatch(all, marked{})                  // middle
+marker.SetBatch(all, marked{})                  // middle
 w.DeleteBatch(all)                              // right
 ```
 
@@ -320,7 +323,7 @@ for row := range movers.All() {
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-light.svg">
-  <img alt="Five movers in one table: in the range, the two past five asked to be deleted and still there; after it, gone, the last rows moved into their places" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-light.svg">
+  <img alt="Five movers in one table: in the range, the two past five asked to be deleted and still there; after it, gone, the last row moved into the place of the first" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/deferred-light.svg">
 </picture>
 </p>
 
@@ -368,42 +371,42 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 
 <!-- benchmarks -->
 
-| Benchmark                | Entities |   gravitton | vs fastest |         ark |
-|--------------------------|---------:|------------:|-----------:|------------:|
-| Get                      |    1,000 |     3.78 ns |      +140% | **1.58 ns** |
-| Get, world               |    1,000 |     11.3 ns |      +616% | **1.58 ns** |
-| Get                      |  100,000 |     6.40 ns |        +1% | **6.32 ns** |
-| Get, world               |  100,000 |     16.6 ns |      +163% | **6.32 ns** |
-| Set                      |    1,000 |     7.44 ns |      +181% | **2.64 ns** |
-| Set, world               |    1,000 |     13.3 ns |      +402% | **2.64 ns** |
-| Set                      |  100,000 |     10.1 ns |       +92% | **5.24 ns** |
-| Set, world               |  100,000 |     15.5 ns |      +195% | **5.24 ns** |
-| Query                    |    1,000 | **2.15 ns** |        -2% |     2.20 ns |
-| Query, columns           |    1,000 | **0.46 ns** |       -19% |     0.57 ns |
-| Query                    |  100,000 |     2.36 ns |        +4% | **2.27 ns** |
-| Query, columns           |  100,000 | **0.55 ns** |        -2% |     0.57 ns |
-| QueryFragmented          |    1,000 | **2.26 ns** |        -6% |     2.41 ns |
-| QueryFragmented, columns |    1,000 | **0.60 ns** |       -39% |     0.97 ns |
-| QueryFragmented          |  100,000 |     2.39 ns |        +5% | **2.26 ns** |
-| QueryFragmented, columns |  100,000 | **0.56 ns** |        -1% |     0.57 ns |
-| NewDelete                |    1,000 |     29.4 ns |       +21% | **24.2 ns** |
-| NewDelete, batch         |    1,000 | **6.44 ns** |        -9% |     7.09 ns |
-| NewDelete                |  100,000 |     30.2 ns |       +22% | **24.8 ns** |
-| NewDelete, batch         |  100,000 | **7.00 ns** |        -8% |     7.63 ns |
-| AddRemove                |    1,000 | **47.2 ns** |       -17% |     56.8 ns |
-| AddRemove, batch         |    1,000 | **3.14 ns** |       -30% |     4.47 ns |
-| AddRemove, world         |    1,000 |     63.1 ns |       +11% | **56.8 ns** |
-| AddRemove                |  100,000 | **47.7 ns** |       -17% |     57.5 ns |
-| AddRemove, batch         |  100,000 | **3.19 ns** |       -30% |     4.59 ns |
-| AddRemove, world         |  100,000 |     64.1 ns |       +11% | **57.5 ns** |
-| AddRemove2               |    1,000 | **53.3 ns** |       -10% |     59.4 ns |
-| AddRemove2, batch        |    1,000 | **3.82 ns** |       -15% |     4.50 ns |
-| AddRemove2               |  100,000 | **53.5 ns** |       -11% |     60.3 ns |
-| AddRemove2, batch        |  100,000 | **3.70 ns** |       -20% |     4.61 ns |
-| DeleteInQuery            |    1,000 |     26.2 ns |       +85% | **14.2 ns** |
-| DeleteInQuery, collected |    1,000 |     16.8 ns |       +19% | **14.2 ns** |
-| DeleteInQuery            |  100,000 |     26.3 ns |       +81% | **14.5 ns** |
-| DeleteInQuery, collected |  100,000 |     19.0 ns |       +31% | **14.5 ns** |
+| Benchmark                | Entities | gravitton/ecs | vs fastest | mlange-42/ark |
+|--------------------------|---------:|--------------:|-----------:|--------------:|
+| Get                      |    1,000 |       3.78 ns |      +140% |   **1.58 ns** |
+| Get, world               |    1,000 |       11.3 ns |      +616% |   **1.58 ns** |
+| Get                      |  100,000 |       6.40 ns |        +1% |   **6.32 ns** |
+| Get, world               |  100,000 |       16.6 ns |      +163% |   **6.32 ns** |
+| Set                      |    1,000 |       7.44 ns |      +181% |   **2.64 ns** |
+| Set, world               |    1,000 |       13.3 ns |      +402% |   **2.64 ns** |
+| Set                      |  100,000 |       10.1 ns |       +92% |   **5.24 ns** |
+| Set, world               |  100,000 |       15.5 ns |      +195% |   **5.24 ns** |
+| Query                    |    1,000 |   **2.15 ns** |        -2% |       2.20 ns |
+| Query, columns           |    1,000 |   **0.46 ns** |       -19% |       0.57 ns |
+| Query                    |  100,000 |       2.36 ns |        +4% |   **2.27 ns** |
+| Query, columns           |  100,000 |   **0.55 ns** |        -2% |       0.57 ns |
+| QueryFragmented          |    1,000 |   **2.26 ns** |        -6% |       2.41 ns |
+| QueryFragmented, columns |    1,000 |   **0.60 ns** |       -39% |       0.97 ns |
+| QueryFragmented          |  100,000 |       2.39 ns |        +5% |   **2.26 ns** |
+| QueryFragmented, columns |  100,000 |   **0.56 ns** |        -1% |       0.57 ns |
+| NewDelete                |    1,000 |       29.4 ns |       +21% |   **24.2 ns** |
+| NewDelete, batch         |    1,000 |   **6.44 ns** |        -9% |       7.09 ns |
+| NewDelete                |  100,000 |       30.2 ns |       +22% |   **24.8 ns** |
+| NewDelete, batch         |  100,000 |   **7.00 ns** |        -8% |       7.63 ns |
+| AddRemove                |    1,000 |   **47.2 ns** |       -17% |       56.8 ns |
+| AddRemove, batch         |    1,000 |   **3.14 ns** |       -30% |       4.47 ns |
+| AddRemove, world         |    1,000 |       63.1 ns |       +11% |   **56.8 ns** |
+| AddRemove                |  100,000 |   **47.7 ns** |       -17% |       57.5 ns |
+| AddRemove, batch         |  100,000 |   **3.19 ns** |       -30% |       4.59 ns |
+| AddRemove, world         |  100,000 |       64.1 ns |       +11% |   **57.5 ns** |
+| AddRemove2               |    1,000 |   **53.3 ns** |       -10% |       59.4 ns |
+| AddRemove2, batch        |    1,000 |   **3.82 ns** |       -15% |       4.50 ns |
+| AddRemove2               |  100,000 |   **53.5 ns** |       -11% |       60.3 ns |
+| AddRemove2, batch        |  100,000 |   **3.70 ns** |       -20% |       4.61 ns |
+| DeleteInQuery            |    1,000 |       26.2 ns |       +85% |   **14.2 ns** |
+| DeleteInQuery, collected |    1,000 |       16.8 ns |       +19% |   **14.2 ns** |
+| DeleteInQuery            |  100,000 |       26.3 ns |       +81% |   **14.5 ns** |
+| DeleteInQuery, collected |  100,000 |       19.0 ns |       +31% |   **14.5 ns** |
 
 <!-- /benchmarks -->
 

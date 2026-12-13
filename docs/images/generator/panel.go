@@ -34,16 +34,6 @@ func (p *panel) tile(at geom.Point[int], s style) {
 	p.polygon(p.pixels(box.Polygon().Points), s)
 }
 
-func (p *panel) disc(at geom.Point[int], color string) {
-	center := at.Float().AddXY(0.5, 0.5)
-	p.circle(p.pixel(center), 0.3*p.scale.Width, style{fill: color})
-}
-
-func (p *panel) ring(at geom.Point[int], radius float64, color string) {
-	center := at.Float().AddXY(0.5, 0.5)
-	p.circle(p.pixel(center), radius*p.scale.Width, style{stroke: color, width: 2.5, dashed: true})
-}
-
 func (p *panel) tables(tables []table, returned []ecs.Entity) {
 	row := 0.0
 	for _, t := range tables {

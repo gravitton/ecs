@@ -64,9 +64,9 @@ func (q *Query1[A]) WithoutRelation[T any]() *Query1[A] {
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query1[A]) Pair[T any](target Entity) *Query1[A] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -93,8 +93,8 @@ func (q *Query1[A]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the component of the entity where the query matches it, nil where it does not or the
-// handle is stale; through Query1.Pairs, those of its first pair.
+// Get returns the component of the entity where the query matches it, nil where it does not;
+// through Query1.Pairs, those of its first pair.
 func (q *Query1[A]) Get(entity Entity) *A {
 	q.refresh()
 
@@ -341,9 +341,9 @@ func (q *Query2[A, B]) WithoutRelation[T any]() *Query2[A, B] {
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query2[A, B]) Pair[T any](target Entity) *Query2[A, B] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -370,8 +370,8 @@ func (q *Query2[A, B]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query2.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query2.Pairs, those of its first pair.
 func (q *Query2[A, B]) Get(entity Entity) (*A, *B) {
 	q.refresh()
 
@@ -626,9 +626,9 @@ func (q *Query3[A, B, C]) WithoutRelation[T any]() *Query3[A, B, C] {
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query3[A, B, C]) Pair[T any](target Entity) *Query3[A, B, C] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -655,8 +655,8 @@ func (q *Query3[A, B, C]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query3.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query3.Pairs, those of its first pair.
 func (q *Query3[A, B, C]) Get(entity Entity) (*A, *B, *C) {
 	q.refresh()
 
@@ -919,9 +919,9 @@ func (q *Query4[A, B, C, D]) WithoutRelation[T any]() *Query4[A, B, C, D] {
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query4[A, B, C, D]) Pair[T any](target Entity) *Query4[A, B, C, D] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -948,8 +948,8 @@ func (q *Query4[A, B, C, D]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query4.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query4.Pairs, those of its first pair.
 func (q *Query4[A, B, C, D]) Get(entity Entity) (*A, *B, *C, *D) {
 	q.refresh()
 
@@ -1221,9 +1221,9 @@ func (q *Query5[A, B, C, D, E]) WithoutRelation[T any]() *Query5[A, B, C, D, E] 
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query5[A, B, C, D, E]) Pair[T any](target Entity) *Query5[A, B, C, D, E] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -1250,8 +1250,8 @@ func (q *Query5[A, B, C, D, E]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query5.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query5.Pairs, those of its first pair.
 func (q *Query5[A, B, C, D, E]) Get(entity Entity) (*A, *B, *C, *D, *E) {
 	q.refresh()
 
@@ -1531,9 +1531,9 @@ func (q *Query6[A, B, C, D, E, F]) WithoutRelation[T any]() *Query6[A, B, C, D, 
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query6[A, B, C, D, E, F]) Pair[T any](target Entity) *Query6[A, B, C, D, E, F] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -1560,8 +1560,8 @@ func (q *Query6[A, B, C, D, E, F]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query6.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query6.Pairs, those of its first pair.
 func (q *Query6[A, B, C, D, E, F]) Get(entity Entity) (*A, *B, *C, *D, *E, *F) {
 	q.refresh()
 
@@ -1849,9 +1849,9 @@ func (q *Query7[A, B, C, D, E, F, G]) WithoutRelation[T any]() *Query7[A, B, C, 
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query7[A, B, C, D, E, F, G]) Pair[T any](target Entity) *Query7[A, B, C, D, E, F, G] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -1878,8 +1878,8 @@ func (q *Query7[A, B, C, D, E, F, G]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query7.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query7.Pairs, those of its first pair.
 func (q *Query7[A, B, C, D, E, F, G]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G) {
 	q.refresh()
 
@@ -2175,9 +2175,9 @@ func (q *Query8[A, B, C, D, E, F, G, H]) WithoutRelation[T any]() *Query8[A, B, 
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query8[A, B, C, D, E, F, G, H]) Pair[T any](target Entity) *Query8[A, B, C, D, E, F, G, H] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -2204,8 +2204,8 @@ func (q *Query8[A, B, C, D, E, F, G, H]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query8.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query8.Pairs, those of its first pair.
 func (q *Query8[A, B, C, D, E, F, G, H]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H) {
 	q.refresh()
 
@@ -2509,9 +2509,9 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) WithoutRelation[T any]() *Query9[A, 
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query9[A, B, C, D, E, F, G, H, I]) Pair[T any](target Entity) *Query9[A, B, C, D, E, F, G, H, I] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -2538,8 +2538,8 @@ func (q *Query9[A, B, C, D, E, F, G, H, I]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query9.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query9.Pairs, those of its first pair.
 func (q *Query9[A, B, C, D, E, F, G, H, I]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I) {
 	q.refresh()
 
@@ -2851,9 +2851,9 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) WithoutRelation[T any]() *Query1
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Pair[T any](target Entity) *Query10[A, B, C, D, E, F, G, H, I, J] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -2880,8 +2880,8 @@ func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query10.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query10.Pairs, those of its first pair.
 func (q *Query10[A, B, C, D, E, F, G, H, I, J]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J) {
 	q.refresh()
 
@@ -3201,9 +3201,9 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) WithoutRelation[T any]() *Que
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Pair[T any](target Entity) *Query11[A, B, C, D, E, F, G, H, I, J, K] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -3230,8 +3230,8 @@ func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query11.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query11.Pairs, those of its first pair.
 func (q *Query11[A, B, C, D, E, F, G, H, I, J, K]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K) {
 	q.refresh()
 
@@ -3559,9 +3559,9 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) WithoutRelation[T any]() *
 	return q
 }
 
-// Pair makes the query read T from the pair of T and the target in place of the component T, in its
-// first term of T, and returns it. Once the target ends, the query matches no entity. It panics
-// with an error wrapping ErrNoTerm where the query has no term of T left unbound.
+// Pair makes the query read T from the pair of the relation T and the target in place of the
+// component T, in its first term of T, and returns it. Once the target ends, the query matches no
+// entity. It panics with an error wrapping ErrNoTerm where the query has no term of T left unbound.
 func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Pair[T any](target Entity) *Query12[A, B, C, D, E, F, G, H, I, J, K, L] {
 	q.filter.bind(pairTermFor[T](target))
 	q.columns = q.columns[:0]
@@ -3588,8 +3588,8 @@ func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Len() int {
 	return q.filter.len()
 }
 
-// Get returns the components of the entity where the query matches it, all nil where it does not or
-// the handle is stale; through Query12.Pairs, those of its first pair.
+// Get returns the components of the entity where the query matches it, all nil where it does not;
+// through Query12.Pairs, those of its first pair.
 func (q *Query12[A, B, C, D, E, F, G, H, I, J, K, L]) Get(entity Entity) (*A, *B, *C, *D, *E, *F, *G, *H, *I, *J, *K, *L) {
 	q.refresh()
 
