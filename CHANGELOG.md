@@ -11,7 +11,9 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/ecs/compare/v0.1.0...main)
+## [Unreleased](https://github.com/gravitton/ecs/compare/v0.1.1...main)
+
+## [v0.1.1](https://github.com/gravitton/ecs/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 ### Fixed
 - A world restored from a snapshot, and its queries of a pair, hold the values of a world that ran the same calls without the snapshot, so a rewound game compares equal to one that ran straight
