@@ -55,7 +55,7 @@ func hero(t theme) []*panel {
 			color = t.cool
 		}
 		at := point{X: p.X, Y: p.Y}
-		fired.arrow(fired.pixel(at), fired.pixel(at.AddXY(2.2*v.X, 2.2*v.Y)), style{stroke: color, width: 1.5})
+		fired.arrow(fired.pixel(at), fired.pixel(at.AddXY(float64(2.2*v.X), float64(2.2*v.Y))), style{stroke: color, width: 1.5})
 	}
 	fired.actors(from, trails[target])
 	fired.note = fmt.Sprintf("%d bullets, and the goal in a table of its own", len(bullets))
@@ -107,7 +107,7 @@ func heroStep(at, by point) point {
 	fraction = min(fraction, heroReach(at.X, by.X, size.X))
 	fraction = min(fraction, heroReach(at.Y, by.Y, size.Y))
 
-	return point{X: at.X + fraction*by.X, Y: at.Y + fraction*by.Y}
+	return point{X: at.X + float64(fraction*by.X), Y: at.Y + float64(fraction*by.Y)}
 }
 
 func heroReach(at, by, size float64) float64 {
