@@ -29,10 +29,6 @@ type World struct {
 	// locks is the number of ranges of queries open, nested in each other.
 	locks int
 
-	// epoch counts the targets of pairs ended and the snapshots passed, either of which ends the
-	// pairs a query includes or brings them back, so a query that includes one refreshes after it.
-	epoch int
-
 	// scratch is memory reused from one call to the next, holding nothing between them: the
 	// indices of the targets a batch or a restore ended, their pairs taken off after it.
 	scratch struct {
@@ -294,7 +290,6 @@ func (w *World) Len() int {
 // rely on, and where it names an archetype this world never made, the world passes the visitor no
 // more values.
 func (w *World) Snapshot(visitor Visitor) {
-	w.epoch++
 	w.pool.snapshot(visitor)
 	w.archetypes.snapshot(visitor, &w.locations)
 	w.unrelateTypes()
@@ -391,14 +386,13 @@ func (w *World) unrelateEnded() {
 }
 
 // unrelate takes every pair of the target, by its index, off the entities that hold one, the
-// entities of an archetype moved at once, and counts the end of a target of any pair.
+// entities of an archetype moved at once.
 func (w *World) unrelate(target uint32) {
 	related := w.archetypes.related(target)
 	if len(related) == 0 {
 		return
 	}
 
-	w.epoch++
 	for _, from := range related {
 		if len(from.entities) == 0 {
 			continue

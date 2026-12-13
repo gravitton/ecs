@@ -13,6 +13,9 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/ecs/compare/v0.1.0...main)
 
+### Fixed
+- A world restored from a snapshot, and its queries of a pair, hold the values of a world that ran the same calls without the snapshot, so a rewound game compares equal to one that ran straight
+
 ## [v0.1.0](https://github.com/gravitton/ecs/commits/v0.1.0) (2026-12-13)
 
 ### Added

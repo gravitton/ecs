@@ -57,8 +57,6 @@ type filter struct {
 	targeted bool
 	// ended reports whether the target of a pair the filter includes had ended at the last expire.
 	ended bool
-	// epoch is the epoch of the world at the last expire.
-	epoch int
 }
 
 // newFilter returns the filter of the archetypes of the world with the components of the terms of
@@ -124,10 +122,10 @@ func (f *filter) refresh() []*archetype {
 }
 
 // isCurrent reports whether the world made no archetype since the last refresh, nor, for a filter
-// that includes the pair of a target, ended a target or passed a snapshot, so the archetypes listed
+// that includes the pair of a target, ended the target or brought it back, so the archetypes listed
 // are still those the filter matches.
 func (f *filter) isCurrent() bool {
-	return len(f.index) == len(f.world.archetypes.list) && (!f.targeted || f.epoch == f.world.epoch)
+	return len(f.index) == len(f.world.archetypes.list) && (!f.targeted || f.isEnded() == f.ended)
 }
 
 // expire forgets the archetypes examined once the target of a pair the filter includes has ended
@@ -135,8 +133,6 @@ func (f *filter) isCurrent() bool {
 // so they are examined again: none listed while the target has ended, those matched once it is
 // back.
 func (f *filter) expire() bool {
-	f.epoch = f.world.epoch
-
 	ended := f.isEnded()
 	if ended == f.ended {
 		return false
