@@ -54,7 +54,7 @@
 // Every change leaves a stale handle and the zero Entity alone, and every read answers for them as
 // for an entity of no component.
 //
-// [World.Snapshot] passes the state of a world to a [Visitor], which hashes it, captures it, or
+// [World.Snapshot] passes the state of a world to a function, which hashes it, captures it, or
 // restores a capture of the same world: the entities and their components, so a restore gives back
 // the entities [World.New] makes next too, and worlds made by the same calls pass the same values.
 // The component types and the components they hold are the program's, not the simulation's: a
@@ -65,8 +65,8 @@
 // A world is changed in place and is not safe for concurrent use. It panics only with
 // [ErrOtherWorld], for a batch of a query of another world, and a query only with an error that
 // wraps [ErrNoTerm], for Pair or Pairs of a type of which it has no term left unbound, or
-// [ErrTwoWildcards], for Pairs called a second time. A visitor may panic for a component that is
-// not plain data.
+// [ErrTwoWildcards], for Pairs called a second time. The function of a snapshot may panic for a
+// component that is not plain data.
 package ecs
 
 //go:generate go run ./internal/generator

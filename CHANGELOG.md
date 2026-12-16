@@ -13,6 +13,12 @@ opens with a **Breaking** group. Renames land as a rename; no deprecated alias i
 
 ## [Unreleased](https://github.com/gravitton/ecs/compare/v0.1.1...main)
 
+### Changed
+- **breaking** `World.Snapshot` takes a function given a pointer to each value in place of a `Visitor`, so a stream passes its method (`w.Snapshot(stream.Visit)`)
+
+### Removed
+- **breaking** `Visitor`
+
 ## [v0.1.1](https://github.com/gravitton/ecs/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 ### Fixed

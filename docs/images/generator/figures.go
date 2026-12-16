@@ -235,8 +235,8 @@ func snapshots(t theme) []*panel {
 	columns := components(t, w)
 
 	var taken capture
-	w.Snapshot(&taken)
-	before := tablesPanel(t, "w.Snapshot(&amp;taken)")
+	w.Snapshot(taken.Visit)
+	before := tablesPanel(t, "w.Snapshot(taken.Visit)")
 	before.tables(tablesOf(w, columns), []ecs.Entity{rock, ship})
 	before.note = hashOf(w)
 
@@ -247,8 +247,8 @@ func snapshots(t theme) []*panel {
 	changed.note = hashOf(w)
 
 	restored := restore{capture: &taken}
-	w.Snapshot(&restored)
-	after := tablesPanel(t, "w.Snapshot(&amp;restored)")
+	w.Snapshot(restored.Visit)
+	after := tablesPanel(t, "w.Snapshot(restored.Visit)")
 	after.tables(tablesOf(w, columns), []ecs.Entity{rock, ship})
 	after.note = hashOf(w)
 
@@ -272,7 +272,7 @@ func rowsOf(t theme, debts *ecs.Query1[owes]) table {
 
 func hashOf(w *ecs.World) string {
 	h := hasher{hash: fnv.New64a()}
-	w.Snapshot(h)
+	w.Snapshot(h.Visit)
 
 	return fmt.Sprintf("hash %016x", h.hash.Sum64())
 }

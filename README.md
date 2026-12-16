@@ -330,8 +330,8 @@ for row := range movers.All() {
 ### Snapshots
 
 `World.Snapshot` passes the entities and their components, value by value in a fixed order, to a
-`Visitor`, which hashes them, captures them, or restores a capture into the world. The package
-holds no visitor: those of the figures below, `capture`, `restore` and a hasher, are a few lines
+function, which hashes them, captures them, or restores a capture into the world. The package
+holds no such function: those of the figures below, `capture`, `restore` and a hasher, are a few lines
 each in [their generator](docs/images/generator/visitors.go). The component types are the
 program's, not the simulation's: a restore keeps them, and the world passes none of them:
 
@@ -340,13 +340,13 @@ rock := rocks.New(position{X: 4, Y: 2})
 ship := ships.New(position{X: 1}, velocity{X: 2})
 
 var taken capture
-w.Snapshot(&taken) // left
+w.Snapshot(taken.Visit) // left
 
 w.Set(ship, position{X: 9})
 w.Delete(rock) // middle
 
 restored := restore{capture: &taken}
-w.Snapshot(&restored) // right
+w.Snapshot(restored.Visit) // right
 ```
 
 <p align="center">

@@ -129,18 +129,18 @@ func (a *archetypes) keyOf(components []component) []byte {
 	return a.scratch.key
 }
 
-// snapshot passes to the visitor the ids of the archetypes that hold entities of the pool, in
+// snapshot passes to visit the ids of the archetypes that hold entities of the pool, in
 // the order made, then the entities and the columns of each, and records where each entity lies in
 // the locations. A restore empties every other archetype, those of the component types left as
 // they are, and stops at the first id of an archetype never made, a capture of another world's.
-func (a *archetypes) snapshot(visitor Visitor, locations *locations) {
+func (a *archetypes) snapshot(visit func(pointer any), locations *locations) {
 	a.scratch.occupied = a.appendOccupied(a.scratch.occupied[:0])
-	visitor.Visit(&a.scratch.occupied)
+	visit(&a.scratch.occupied)
 
 	if a.contains(a.scratch.occupied) {
 		a.keep(a.scratch.occupied)
 		for _, id := range a.scratch.occupied {
-			a.list[id].snapshot(visitor)
+			a.list[id].snapshot(visit)
 			locations.relocate(a.list[id])
 		}
 	}
@@ -375,11 +375,11 @@ func (a *archetype) search(id id) (int, bool) {
 	return len(a.components), false
 }
 
-// snapshot passes the entities of the archetype and the elements of every column to the visitor.
-func (a *archetype) snapshot(visitor Visitor) {
-	visitor.Visit(&a.entities)
+// snapshot passes the entities of the archetype and the elements of every column to visit.
+func (a *archetype) snapshot(visit func(pointer any)) {
+	visit(&a.entities)
 	for _, c := range a.columns {
-		c.snapshot(visitor)
+		visit(c.elements())
 	}
 }
 

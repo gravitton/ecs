@@ -99,10 +99,10 @@ func (e *pool) contains(entity Entity) bool {
 	return index >= componentFloor && entity == Entity{}.at(index) && componentTop-index < e.components
 }
 
-// snapshot passes the slots, the slot deleted last and the number of entities alive to the
-// visitor; the component types are none of them.
-func (e *pool) snapshot(visitor Visitor) {
-	visitor.Visit(&e.slots)
-	visitor.Visit(&e.free)
-	visitor.Visit(&e.alive)
+// snapshot passes the slots, the slot deleted last and the number of entities alive to
+// visit; the component types are none of them.
+func (e *pool) snapshot(visit func(pointer any)) {
+	visit(&e.slots)
+	visit(&e.free)
+	visit(&e.alive)
 }

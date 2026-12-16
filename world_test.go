@@ -18,8 +18,6 @@ const (
 	steps = 128
 )
 
-var _ Visitor = (*capture)(nil)
-
 func TestNewWorld(t *testing.T) {
 	t.Run("returns a world of no entity", func(t *testing.T) {
 		assert.Equal(t, NewWorld().Len(), 0)
@@ -1359,7 +1357,7 @@ func TestWorld_Snapshot(t *testing.T) {
 		taken := captureOf(w)
 		assert.Allocates(t, func() {
 			taken.rewind()
-			w.Snapshot(taken)
+			w.Snapshot(taken.Visit)
 			wholeSink = taken.isWhole()
 		}, 0)
 	})
@@ -1571,12 +1569,12 @@ func ExampleWorld_Snapshot() {
 	w.Set(ship, position{X: 1})
 
 	var taken capture
-	w.Snapshot(&taken)
+	w.Snapshot(taken.Visit)
 	w.Set(ship, position{X: 9})
 	w.Delete(w.New())
 
 	taken.rewind()
-	w.Snapshot(&taken)
+	w.Snapshot(taken.Visit)
 
 	fmt.Println(*w.Get[position](ship), w.Len(), taken.isWhole())
 	// Output: {1 0} 1 true
@@ -1717,7 +1715,7 @@ func copyOf(value reflect.Value) any {
 // captureOf returns a capture of the state of the world.
 func captureOf(w *World) *capture {
 	taken := &capture{}
-	w.Snapshot(taken)
+	w.Snapshot(taken.Visit)
 
 	return taken
 }
@@ -1726,7 +1724,7 @@ func captureOf(w *World) *capture {
 // whole.
 func restore(w *World, taken *capture) bool {
 	taken.rewind()
-	w.Snapshot(taken)
+	w.Snapshot(taken.Visit)
 
 	return taken.isWhole()
 }

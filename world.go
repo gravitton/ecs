@@ -2,16 +2,6 @@ package ecs
 
 import "iter"
 
-// Visitor is what a world passes its state to, value by value in a fixed order: a stream that
-// hashes the values, captures them, or restores a capture into them.
-type Visitor interface {
-	// Visit is given a pointer to a value of the state, plain data or a slice of plain data:
-	// booleans, numbers, and arrays and structs of them, with no pointer, slice, string, map,
-	// interface, channel or function within. A restore puts the value back before Visit returns,
-	// a slice with its length.
-	Visit(pointer any)
-}
-
 // World is a set of entities and their components. The zero World is a world of no entity, as
 // NewWorld returns.
 type World struct {
@@ -278,8 +268,12 @@ func (w *World) Len() int {
 	return w.pool.len()
 }
 
-// Snapshot passes the state of the world to the visitor: its entities and their components,
-// archetype by archetype in the order the world made them, those of no entity left out. Worlds made
+// Snapshot passes the state of the world to visit, a pointer to one value at a time, to hash it,
+// capture it, or restore a capture into it before visit returns, a slice with its length. Each is
+// plain data or a slice of plain data: booleans, numbers, and arrays and structs of them, with no
+// pointer, slice, string, map, interface, channel or function within. The values are the entities
+// and their components, archetype by archetype in the order the world made them, those of no
+// entity left out. Worlds made
 // by the same calls, restores among them, pass the same values, and worlds of the same entities
 // made by other calls may pass others: the values name the archetypes the world made and order the
 // components as it was first given them. The component types and the components they hold are no
@@ -287,11 +281,11 @@ func (w *World) Len() int {
 // their pairs of the entities it ends, and empties every archetype the capture holds no entity of.
 // It is called outside the range of a query, since a restore moves the entities under it. A capture
 // is restored into the world it was taken from: one of another world leaves this one in no state to
-// rely on, and where it names an archetype this world never made, the world passes the visitor no
-// more values.
-func (w *World) Snapshot(visitor Visitor) {
-	w.pool.snapshot(visitor)
-	w.archetypes.snapshot(visitor, &w.locations)
+// rely on, and where it names an archetype this world never made, the world passes visit no more
+// values.
+func (w *World) Snapshot(visit func(pointer any)) {
+	w.pool.snapshot(visit)
+	w.archetypes.snapshot(visit, &w.locations)
 	w.unrelateTypes()
 }
 
