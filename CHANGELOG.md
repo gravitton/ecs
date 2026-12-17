@@ -11,7 +11,9 @@ more expensive of the two. A breaking change opens its entry with **breaking**, 
 opens with a **Breaking** group. Renames land as a rename; no deprecated alias is kept.
 
 
-## [Unreleased](https://github.com/gravitton/ecs/compare/v0.1.1...main)
+## [Unreleased](https://github.com/gravitton/ecs/compare/v0.2.0...main)
+
+## [v0.2.0](https://github.com/gravitton/ecs/compare/v0.1.1...v0.2.0) (2026-12-17)
 
 ### Changed
 - **breaking** `World.Snapshot` takes a function given a pointer to each value in place of a `Visitor`, so a stream passes its method (`w.Snapshot(stream.Visit)`)
