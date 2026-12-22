@@ -25,7 +25,7 @@ Archetype entity component system: typed component columns, queries, relationshi
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
-  <img alt="The scout fires a fan of eleven bullets, entities of a position and a velocity, and the goal, in a table of its own with a goal tag too, drifts down: one query moves them all by their velocities every tick, and the bullets that reach a wall or the edge of the map are deleted in the range, one still flying after eleven ticks" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
+  <img alt="A spiral of 1000 entities orbiting a mass, each with the trail of its last ticks, moved by one query over two tables, the entities with a tag of their own in blue" src="https://raw.githubusercontent.com/gravitton/ecs/refs/heads/main/docs/images/hero-light.svg">
 </picture>
 <br>
 <sub>Every picture in this README is drawn from what the package returns for the call beside it.</sub>

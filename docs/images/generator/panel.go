@@ -29,11 +29,6 @@ func tablesPanel(t theme, caption string) *panel {
 	return newPanel(t, caption, geom.Sz(1.0, rowHeight))
 }
 
-func (p *panel) tile(at geom.Point[int], s style) {
-	box := geom.BoxFromMin(at.Float(), geom.Sz(1.0, 1.0))
-	p.polygon(p.pixels(box.Polygon().Points), s)
-}
-
 func (p *panel) tables(tables []table, returned []ecs.Entity) {
 	row := 0.0
 	for _, t := range tables {

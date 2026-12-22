@@ -1,173 +1,90 @@
 package main
 
 import (
-	"fmt"
 	"math"
+	"math/rand/v2"
 
 	"github.com/gravitton/ecs"
 	geom "github.com/gravitton/geometry"
 )
 
 const (
-	heroScale   = 19.0
-	heroBullets = 11
-	heroSpread  = 13.0
-	heroSpeed   = 0.9
-	heroDrift   = 0.4
-	heroMiddle  = 4
-	heroTicks   = 11
+	heroStars   = 1000
+	heroArms    = 3
+	heroInner   = 40.0
+	heroSpan    = 500.0
+	heroPull    = 5200.0
+	heroTilt    = 0.52
+	heroTicks   = 5
+	heroHorizon = 540.0
 )
 
-var heroMap = []string{
-	"...............",
-	"..#.....#......",
-	"..#.....#....G.",
-	"..#..~~.#......",
-	"....S~~........",
-	"..#..~~...##...",
-	"..#.......#....",
-	"..........#....",
-	"...............",
-}
-
 func hero(t theme) []*panel {
-	from, to := heroCenterOf('S'), heroCenterOf('G')
 	w := ecs.NewWorld()
-	spawner := ecs.NewMapper2[position, velocity](w)
+	stars := ecs.NewMapper2[position, velocity](w)
+	marks := ecs.NewMapper3[position, velocity, marked](w)
 	movers := ecs.NewQuery2[position, velocity](w)
 
-	target := ecs.NewMapper3[position, velocity, goal](w).New(position{X: to.X, Y: to.Y}, velocity{Y: heroDrift}, goal{})
-	trails := map[ecs.Entity][]point{target: {to}}
-	aim := math.Atan2(to.Y-from.Y, to.X-from.X)
-	var bullets []ecs.Entity
-	for i := range heroBullets {
-		angle := aim + float64(i-heroBullets/2)*heroSpread*math.Pi/180
-		e := spawner.New(position{X: from.X, Y: from.Y}, velocity{X: heroSpeed * math.Cos(angle), Y: heroSpeed * math.Sin(angle)})
-		bullets = append(bullets, e)
-		trails[e] = []point{from}
-	}
-
-	fired := heroPanel(t, "spawner.New(scout, velocity)")
-	for row := range movers.All() {
-		p, v := row.Get()
-		color := t.accent
-		if row.Entity() == target {
-			color = t.cool
-		}
-		at := point{X: p.X, Y: p.Y}
-		fired.arrow(fired.pixel(at), fired.pixel(at.AddXY(float64(2.2*v.X), float64(2.2*v.Y))), style{stroke: color, width: 1.5})
-	}
-	fired.actors(from, trails[target])
-	fired.note = fmt.Sprintf("%d bullets, and the goal in a table of its own", len(bullets))
-
-	var moving *panel
-	ended := 0
-	for tick := 1; tick <= heroTicks; tick++ {
-		for row := range movers.All() {
-			p, v := row.Get()
-			at := heroStep(point{X: p.X, Y: p.Y}, point{X: v.X, Y: v.Y})
-			p.X, p.Y = at.X, at.Y
-			trails[row.Entity()] = append(trails[row.Entity()], at)
-			if heroBlocked(at) {
-				w.Delete(row.Entity())
-				ended++
-			}
-		}
-		if tick == heroMiddle {
-			moving = heroPanel(t, "for row := range movers.All()")
-			moving.flight(w, bullets, trails)
-			moving.actors(from, trails[target])
-			moving.note = fmt.Sprintf("tick %d, the bullets and the goal moved alike", tick)
-		}
-	}
-
-	deleted := heroPanel(t, "w.Delete(row.Entity())")
-	deleted.flight(w, bullets, trails)
-	deleted.actors(from, trails[target])
-	deleted.note = fmt.Sprintf("tick %d, %d ended at a wall or the edge", heroTicks, ended)
-
-	return []*panel{fired, moving, deleted}
-}
-
-func heroCenterOf(kind byte) point {
-	for y, line := range heroMap {
-		for x := range len(line) {
-			if line[x] == kind {
-				return point{X: float64(x) + 0.5, Y: float64(y) + 0.5}
-			}
-		}
-	}
-
-	panic(fmt.Sprintf("diagrams: no tile %q", kind))
-}
-
-func heroStep(at, by point) point {
-	size := point{X: float64(len(heroMap[0])), Y: float64(len(heroMap))}
-	fraction := 1.0
-	fraction = min(fraction, heroReach(at.X, by.X, size.X))
-	fraction = min(fraction, heroReach(at.Y, by.Y, size.Y))
-
-	return point{X: at.X + float64(fraction*by.X), Y: at.Y + float64(fraction*by.Y)}
-}
-
-func heroReach(at, by, size float64) float64 {
-	if by > 0 && at+by > size {
-		return (size - at) / by
-	}
-	if by < 0 && at+by < 0 {
-		return -at / by
-	}
-
-	return 1
-}
-
-func heroBlocked(at point) bool {
-	if at.X <= 0 || at.Y <= 0 || at.X >= float64(len(heroMap[0])) || at.Y >= float64(len(heroMap)) {
-		return true
-	}
-
-	return heroMap[int(at.Y)][int(at.X)] == '#'
-}
-
-func heroPanel(t theme, caption string) *panel {
-	p := newPanel(t, caption, geom.Sz(heroScale, heroScale))
-	for y, line := range heroMap {
-		for x := range len(line) {
-			p.tile(geom.Pt(x, y), style{fill: heroFillOf(t, line[x]), stroke: t.edge, width: 1})
-		}
-	}
-
-	return p
-}
-
-func heroFillOf(t theme, kind byte) string {
-	switch kind {
-	case '#':
-		return t.wall
-	case '~':
-		return t.leafSoft
-	default:
-		return t.cell
-	}
-}
-
-func (p *panel) flight(w *ecs.World, bullets []ecs.Entity, trails map[ecs.Entity][]point) {
-	for _, e := range bullets {
-		trail := trails[e]
-		p.polyline(p.pixels(trail), style{stroke: p.theme.accent, width: 1.5})
-		end := trail[len(trail)-1]
-		if w.Contains(e) {
-			p.circle(p.pixel(end), 3.5, style{fill: p.theme.accent})
+	random := rand.New(rand.NewPCG(2, 1))
+	for range heroStars {
+		reach := random.Float64()
+		radius := heroInner + float64(heroSpan*reach*math.Sqrt(math.Sqrt(reach)))
+		arm := random.IntN(heroArms)
+		angle := float64(float64(arm)*2*math.Pi/heroArms) - radius/95 + float64(0.33*random.NormFloat64())
+		speed := math.Sqrt(heroPull / radius)
+		at := position{X: radius * math.Cos(angle), Y: radius * math.Sin(angle)}
+		v := velocity{X: -speed * math.Sin(angle), Y: speed * math.Cos(angle)}
+		if arm == 0 && random.Float64() < 0.8 {
+			marks.New(at, v, marked{})
 			continue
 		}
-		p.circle(p.pixel(end), 3.5, style{fill: p.theme.cell, stroke: p.theme.accent, width: 1.5})
+		stars.New(at, v)
 	}
+
+	trails := map[ecs.Entity][]point{}
+	var order []ecs.Entity
+	for tick := range heroTicks {
+		for row := range movers.All() {
+			p, v := row.Get()
+			if tick == 0 {
+				order = append(order, row.Entity())
+			}
+			trails[row.Entity()] = append(trails[row.Entity()], geom.Pt(p.X, p.Y))
+			square := float64(p.X*p.X) + float64(p.Y*p.Y)
+			pull := heroPull / float64(square*math.Sqrt(square))
+			v.X -= float64(pull * p.X)
+			v.Y -= float64(pull * p.Y)
+			p.X += v.X
+			p.Y += v.Y
+		}
+	}
+
+	p := newPanel(t, "for row := range movers.All()", geom.Sz(1.0, heroTilt))
+	p.clip(heroArea())
+	center := heroArea().Center()
+	for _, e := range order {
+		p.star(center, trails[e], w.Has[marked](e))
+	}
+	p.polygon(geom.RegularPolygonWithOrientation(center, geom.SzU(20.0), 6, geom.OrientationPointyTop).Polygon().Points, style{fill: t.ink})
+
+	return []*panel{p}
 }
 
-func (p *panel) actors(scout point, goal []point) {
-	p.polyline(p.pixels(goal), style{stroke: p.theme.cool, width: 1.5})
-	p.circle(p.pixel(scout), 0.3*p.scale.Width, style{fill: p.theme.accent})
-	p.circle(p.pixel(goal[len(goal)-1]), 0.3*p.scale.Width, style{fill: p.theme.cool})
-}
+func (p *panel) star(center point, trail []point, marked bool) {
+	head := trail[len(trail)-1]
+	line := p.pixels(trail)
+	for i, at := range line {
+		line[i] = center.AddXY(at.X, at.Y)
+	}
+	if !heroArea().Contains(line[len(line)-1]) {
+		return
+	}
 
-type goal struct{}
+	color := p.theme.accent
+	if marked {
+		color = p.theme.cool
+	}
+	strength := fade(head.DistanceTo(geom.Pt(0.0, 0.0)), heroHorizon)
+	p.polyline(line, style{stroke: color, width: 0.9 + float64(1.5*strength), opacity: 0.05 + glow(strength)})
+	p.circle(line[len(line)-1], hundredths(0.9+float64(1.3*strength)), style{fill: color, opacity: 0.3 + float64(0.7*strength)})
+}
