@@ -367,6 +367,13 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 - **Resources** – a value of the whole world is a field of the game, or a component of one entity.
 - **Concurrency** – a world is changed in place by one goroutine.
 
+## Resources
+
+- [Flecs][link-flecs-docs] – the model: component types as entities, pairs of a relation and a
+  target, their cleanup when the target ends, and the names of the operations.
+- [Ark][link-mlange-ark] – the archetype ECS of Go measured against, its mappers, batches and
+  tables.
+
 ## Benchmarks
 
 <!-- benchmarks -->
@@ -412,13 +419,6 @@ Full reference: [pkg.go.dev][link-go-dev-reference].
 
 The work of each benchmark, the machine and how to read the table are in the
 [benchmarks module](docs/benchmarks/README.md), against [mlange-42/ark][link-mlange-ark].
-
-## Resources
-
-- [Flecs][link-flecs-docs] – the model: component types as entities, pairs of a relation and a
-  target, their cleanup when the target ends, and the names of the operations.
-- [Ark][link-mlange-ark] – the archetype ECS of Go measured against, its mappers, batches and
-  tables.
 
 ## Credits
 
